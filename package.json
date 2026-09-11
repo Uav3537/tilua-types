@@ -5,5 +5,8 @@
   "workspaces": [
     "packages/*"
   ],
-  "license": "ISC"
+  "license": "ISC",
+  "scripts": {
+    "generate:roblox": "node scripts/generate-roblox.mjs"
+  }
 }

@@ -1,11 +1,12 @@
 {
   "name": "@luaut/roblox",
   "version": "2.0.0",
-  "description": "Roblox type definitions for luaut: Instance classes, services and globals",
+  "description": "The whole Roblox API as luaut types: every class, enum, data type, service and global",
   "license": "ISC",
   "files": [
     "index.d.luaut",
-    "README.md"
+    "README.md",
+    "THIRD_PARTY_NOTICES.md"
   ],
   "luaut": {
     "types": "index.d.luaut"
