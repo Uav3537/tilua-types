@@ -1,7 +1,7 @@
 {
   "name": "@luaut/luau",
-  "version": "1.0.0",
-  "description": "Core Luau type definitions for luaut: the base library, `type`/`typeof`, and utility types",
+  "version": "2.0.0",
+  "description": "Core Luau type definitions for luaut: the base library and `type`/`typeof`",
   "license": "ISC",
   "files": [
     "index.d.luaut",

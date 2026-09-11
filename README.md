@@ -7,7 +7,7 @@ uses `@types/*`.
 
 | package | what it declares |
 |---|---|
-| [`@luaut/luau`](packages/luau) | the Luau base library, `type` / `typeof`, `Truthy` / `Falsy`, utility types (`Partial`, `Omit`, `ReturnType`, ...) |
+| [`@luaut/luau`](packages/luau) | the Luau base library, `type` / `typeof` |
 | [`@luaut/roblox`](packages/roblox) | the whole Roblox API — every class, enum, data type, service and global, generated from luau-lsp's definitions (`npm run generate:roblox`). Depends on `@luaut/luau`; needs `luaut-parser` 2.1 or later |
 
 ```bash
