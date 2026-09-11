@@ -1,10 +1,13 @@
 -- Roblox ambient definitions, written in luaut.
 --
--- Layered on top of `luau.d.luaut`, which carries the core language (including
+-- Layered on top of `@luaut/luau`, which carries the core language (including
 -- the `type` / `typeof` overloads that drive narrowing). This file adds the
 -- Roblox data types, the Instance class hierarchy, and the globals.
 --
--- Pass both: `analyzeTypes(program, scopes, { libs: defaultLibs })`.
+-- Every Roblox type is a `declare class`: nominal, the way the engine sees
+-- it. A `Part` is an `Instance` because it extends one — not because it has
+-- the same members — and a table literal is never a `Part`. Classes are not
+-- tables either, so `typeof(part)` is `"Instance"`, never `"table"`.
 --
 -- Nothing here is special-cased in the analyzer. Three declaration-driven
 -- mechanisms do all the work, and you extend them the same way:
@@ -25,41 +28,41 @@
 -- Data types (value types, not Instances)
 -- ============================================================
 
-type Vector3 = {
+declare class Vector3 {
     X: number, Y: number, Z: number,
     Magnitude: number, Unit: Vector3,
     Cross: (self: Vector3, other: Vector3) -> Vector3,
     Dot: (self: Vector3, other: Vector3) -> number,
     Lerp: (self: Vector3, goal: Vector3, alpha: number) -> Vector3,
 }
-type Vector2 = { X: number, Y: number, Magnitude: number, Unit: Vector2 }
-type Color3 = { R: number, G: number, B: number }
-type CFrame = {
+declare class Vector2 { X: number, Y: number, Magnitude: number, Unit: Vector2 }
+declare class Color3 { R: number, G: number, B: number }
+declare class CFrame {
     Position: Vector3, LookVector: Vector3, RightVector: Vector3, UpVector: Vector3,
     Inverse: (self: CFrame) -> CFrame,
 }
-type UDim = { Scale: number, Offset: number }
-type UDim2 = { X: UDim, Y: UDim }
-type NumberRange = { Min: number, Max: number }
-type Rect = { Min: Vector2, Max: Vector2, Width: number, Height: number }
-type Ray = { Origin: Vector3, Direction: Vector3, Unit: Ray }
-type Region3 = { CFrame: CFrame, Size: Vector3 }
-type BrickColor = { Number: number, Name: string, Color: Color3 }
-type EnumItem = { Name: string, Value: number, EnumType: unknown }
-type TweenInfo = { Time: number, DelayTime: number, RepeatCount: number, Reverses: boolean }
-type Random = {
+declare class UDim { Scale: number, Offset: number }
+declare class UDim2 { X: UDim, Y: UDim }
+declare class NumberRange { Min: number, Max: number }
+declare class Rect { Min: Vector2, Max: Vector2, Width: number, Height: number }
+declare class Ray { Origin: Vector3, Direction: Vector3, Unit: Ray }
+declare class Region3 { CFrame: CFrame, Size: Vector3 }
+declare class BrickColor { Number: number, Name: string, Color: Color3 }
+declare class EnumItem { Name: string, Value: number, EnumType: unknown }
+declare class TweenInfo { Time: number, DelayTime: number, RepeatCount: number, Reverses: boolean }
+declare class Random {
     NextNumber: (self: Random, min?: number, max?: number) -> number,
     NextInteger: (self: Random, min: number, max: number) -> number,
     Clone: (self: Random) -> Random,
 }
-type DateTime = {
+declare class DateTime {
     UnixTimestamp: number,
     UnixTimestampMillis: number,
     ToIsoDate: (self: DateTime) -> string,
 }
 
-type RBXScriptConnection = { Connected: boolean, Disconnect: (self: RBXScriptConnection) -> () }
-type RBXScriptSignal = {
+declare class RBXScriptConnection { Connected: boolean, Disconnect: (self: RBXScriptConnection) -> () }
+declare class RBXScriptSignal {
     Connect: (self: RBXScriptSignal, fn: (...unknown) -> ()) -> RBXScriptConnection,
     Once: (self: RBXScriptSignal, fn: (...unknown) -> ()) -> RBXScriptConnection,
     Wait: (self: RBXScriptSignal) -> ...unknown,
@@ -68,11 +71,11 @@ type RBXScriptSignal = {
 -- ============================================================
 -- Instance
 -- ------------------------------------------------------------
--- luaut's type system is structural, so a subclass is written as the parent
--- intersected with what it adds: `type Model = PVInstance & { ... }`.
+-- Each class lists only what it adds; `extends` brings in the rest. Methods
+-- take `self` explicitly, typed as the class that declares them.
 -- ============================================================
 
-type Instance = {
+declare class Instance {
     Name: string,
     ClassName: string,
     Parent: Instance | nil,
@@ -111,12 +114,12 @@ type Instance = {
 -- The class hierarchy
 -- ============================================================
 
-type PVInstance = Instance & {
+declare class PVInstance extends Instance {
     GetPivot: (self: PVInstance) -> CFrame,
     PivotTo: (self: PVInstance, target: CFrame) -> (),
 }
 
-type Model = PVInstance & {
+declare class Model extends PVInstance {
     PrimaryPart: BasePart | nil,
     WorldPivot: CFrame,
     GetBoundingBox: (self: Model) -> (CFrame, Vector3),
@@ -124,7 +127,7 @@ type Model = PVInstance & {
     MoveTo: (self: Model, position: Vector3) -> (),
 }
 
-type BasePart = PVInstance & {
+declare class BasePart extends PVInstance {
     Position: Vector3,
     Size: Vector3,
     CFrame: CFrame,
@@ -143,16 +146,16 @@ type BasePart = PVInstance & {
     GetTouchingParts: (self: BasePart) -> BasePart[],
 }
 
-type Part = BasePart & { Shape: EnumItem }
-type MeshPart = BasePart & { MeshId: string, TextureID: string }
-type UnionOperation = BasePart & { UsePartColor: boolean }
-type SpawnLocation = BasePart & { TeamColor: BrickColor, Neutral: boolean }
+declare class Part extends BasePart { Shape: EnumItem }
+declare class MeshPart extends BasePart { MeshId: string, TextureID: string }
+declare class UnionOperation extends BasePart { UsePartColor: boolean }
+declare class SpawnLocation extends BasePart { TeamColor: BrickColor, Neutral: boolean }
 
-type Folder = Instance & {}
-type Configuration = Instance & {}
-type Attachment = Instance & { Position: Vector3, WorldPosition: Vector3, WorldCFrame: CFrame }
+declare class Folder extends Instance {}
+declare class Configuration extends Instance {}
+declare class Attachment extends Instance { Position: Vector3, WorldPosition: Vector3, WorldCFrame: CFrame }
 
-type Humanoid = Instance & {
+declare class Humanoid extends Instance {
     Health: number,
     MaxHealth: number,
     WalkSpeed: number,
@@ -166,10 +169,12 @@ type Humanoid = Instance & {
     LoadAnimation: (self: Humanoid, animation: Instance) -> Instance,
 }
 
-type Tool = Model & { Grip: CFrame, RequiresHandle: boolean, Activated: RBXScriptSignal }
-type Accessory = Model & { AttachmentPoint: CFrame }
+declare class BackpackItem extends Model { TextureId: string }
+declare class Tool extends BackpackItem { Grip: CFrame, RequiresHandle: boolean, Activated: RBXScriptSignal }
+declare class Accoutrement extends Instance { AttachmentPoint: CFrame }
+declare class Accessory extends Accoutrement {}
 
-type Player = Instance & {
+declare class Player extends Instance {
     UserId: number,
     DisplayName: string,
     Character: Model | nil,
@@ -180,12 +185,13 @@ type Player = Instance & {
     LoadCharacter: (self: Player) -> (),
 }
 
-type LuaSourceContainer = Instance & { Source: string }
-type Script = LuaSourceContainer & { Enabled: boolean, RunContext: EnumItem }
-type LocalScript = LuaSourceContainer & { Enabled: boolean }
-type ModuleScript = LuaSourceContainer & {}
+declare class LuaSourceContainer extends Instance { Source: string }
+declare class BaseScript extends LuaSourceContainer { Enabled: boolean, RunContext: EnumItem }
+declare class Script extends BaseScript {}
+declare class LocalScript extends Script {}
+declare class ModuleScript extends LuaSourceContainer {}
 
-type Sound = Instance & {
+declare class Sound extends Instance {
     SoundId: string,
     Volume: number,
     Playing: boolean,
@@ -196,14 +202,18 @@ type Sound = Instance & {
     Stop: (self: Sound) -> (),
 }
 
-type Camera = Instance & {
+declare class Camera extends Instance {
     CFrame: CFrame,
     FieldOfView: number,
     CameraSubject: Instance | nil,
     ViewportSize: Vector2,
 }
 
-type GuiObject = Instance & {
+declare class GuiBase extends Instance {}
+declare class GuiBase2d extends GuiBase { AbsolutePosition: Vector2, AbsoluteSize: Vector2 }
+declare class LayerCollector extends GuiBase2d { Enabled: boolean, ResetOnSpawn: boolean }
+
+declare class GuiObject extends GuiBase2d {
     Visible: boolean,
     Position: UDim2,
     Size: UDim2,
@@ -214,46 +224,49 @@ type GuiObject = Instance & {
     InputBegan: RBXScriptSignal,
     InputEnded: RBXScriptSignal,
 }
-type Frame = GuiObject & {}
-type TextLabel = GuiObject & { Text: string, TextColor3: Color3, TextSize: number, Font: EnumItem }
-type TextButton = GuiObject & { Text: string, TextColor3: Color3, Activated: RBXScriptSignal }
-type TextBox = GuiObject & { Text: string, PlaceholderText: string, FocusLost: RBXScriptSignal }
-type ImageLabel = GuiObject & { Image: string, ImageColor3: Color3 }
-type ImageButton = GuiObject & { Image: string, Activated: RBXScriptSignal }
-type ScrollingFrame = GuiObject & { CanvasSize: UDim2, CanvasPosition: Vector2 }
-type ScreenGui = Instance & { Enabled: boolean, ResetOnSpawn: boolean, DisplayOrder: number }
-type BillboardGui = Instance & { Adornee: Instance | nil, Size: UDim2, AlwaysOnTop: boolean }
+declare class Frame extends GuiObject {}
+declare class TextLabel extends GuiObject { Text: string, TextColor3: Color3, TextSize: number, Font: EnumItem }
+declare class GuiButton extends GuiObject { Activated: RBXScriptSignal, MouseButton1Click: RBXScriptSignal }
+declare class TextButton extends GuiButton { Text: string, TextColor3: Color3 }
+declare class TextBox extends GuiObject { Text: string, PlaceholderText: string, FocusLost: RBXScriptSignal }
+declare class ImageLabel extends GuiObject { Image: string, ImageColor3: Color3 }
+declare class ImageButton extends GuiButton { Image: string }
+declare class ScrollingFrame extends GuiObject { CanvasSize: UDim2, CanvasPosition: Vector2 }
+declare class ScreenGui extends LayerCollector { DisplayOrder: number }
+declare class BillboardGui extends LayerCollector { Adornee: Instance | nil, Size: UDim2, AlwaysOnTop: boolean }
 
-type RemoteEvent = Instance & {
+declare class RemoteEvent extends Instance {
     OnServerEvent: RBXScriptSignal,
     OnClientEvent: RBXScriptSignal,
     FireServer: (self: RemoteEvent, ...unknown) -> (),
     FireClient: (self: RemoteEvent, player: Player, ...unknown) -> (),
     FireAllClients: (self: RemoteEvent, ...unknown) -> (),
 }
-type RemoteFunction = Instance & {
+declare class RemoteFunction extends Instance {
     InvokeServer: (self: RemoteFunction, ...unknown) -> ...unknown,
     InvokeClient: (self: RemoteFunction, player: Player, ...unknown) -> ...unknown,
 }
-type BindableEvent = Instance & { Event: RBXScriptSignal, Fire: (self: BindableEvent, ...unknown) -> () }
+declare class BindableEvent extends Instance { Event: RBXScriptSignal, Fire: (self: BindableEvent, ...unknown) -> () }
 
 -- ============================================================
 -- Services
 -- ============================================================
 
-type Workspace = Model & {
+declare class WorldRoot extends Model {
+    Raycast: (self: WorldRoot, origin: Vector3, direction: Vector3, params?: unknown) -> unknown,
+}
+declare class Workspace extends WorldRoot {
     CurrentCamera: Camera | nil,
     Gravity: number,
-    Raycast: (self: Workspace, origin: Vector3, direction: Vector3, params?: unknown) -> unknown,
 }
-type Players = Instance & {
+declare class Players extends Instance {
     LocalPlayer: Player | nil,
     PlayerAdded: RBXScriptSignal,
     PlayerRemoving: RBXScriptSignal,
     GetPlayers: (self: Players) -> Player[],
     GetPlayerFromCharacter: (self: Players, character: Model) -> Player | nil,
 }
-type RunService = Instance & {
+declare class RunService extends Instance {
     Heartbeat: RBXScriptSignal,
     RenderStepped: RBXScriptSignal,
     Stepped: RBXScriptSignal,
@@ -261,59 +274,59 @@ type RunService = Instance & {
     IsServer: (self: RunService) -> boolean,
     IsStudio: (self: RunService) -> boolean,
 }
-type UserInputService = Instance & {
+declare class UserInputService extends Instance {
     InputBegan: RBXScriptSignal,
     InputEnded: RBXScriptSignal,
     TouchEnabled: boolean,
     KeyboardEnabled: boolean,
     IsKeyDown: (self: UserInputService, key: EnumItem) -> boolean,
 }
-type TweenService = Instance & {
+declare class TweenService extends Instance {
     Create: (self: TweenService, instance: Instance, info: TweenInfo, goals: { [string]: unknown }) -> Instance,
 }
-type Lighting = Instance & { Ambient: Color3, Brightness: number, ClockTime: number, FogEnd: number }
-type ReplicatedStorage = Instance & {}
-type ReplicatedFirst = Instance & {}
-type TeleportService = Instance & {
+declare class Lighting extends Instance { Ambient: Color3, Brightness: number, ClockTime: number, FogEnd: number }
+declare class ReplicatedStorage extends Instance {}
+declare class ReplicatedFirst extends Instance {}
+declare class TeleportService extends Instance {
     Teleport: (self: TeleportService, placeId: number, player?: Player) -> (),
 }
-type MarketplaceService = Instance & {
+declare class MarketplaceService extends Instance {
     PromptPurchase: (self: MarketplaceService, player: Player, assetId: number) -> (),
     UserOwnsGamePassAsync: (self: MarketplaceService, userId: number, gamePassId: number) -> boolean,
 }
-type PhysicsService = Instance & {
+declare class PhysicsService extends Instance {
     RegisterCollisionGroup: (self: PhysicsService, name: string) -> (),
     CollisionGroupSetCollidable: (self: PhysicsService, a: string, b: string, collidable: boolean) -> (),
 }
-type ContextActionService = Instance & {
+declare class ContextActionService extends Instance {
     BindAction: (self: ContextActionService, name: string, fn: (...unknown) -> (), touchButton: boolean, ...unknown) -> (),
     UnbindAction: (self: ContextActionService, name: string) -> (),
 }
-type ServerStorage = Instance & {}
-type ServerScriptService = Instance & {}
-type StarterGui = Instance & {}
-type StarterPlayer = Instance & {}
-type Teams = Instance & {}
-type SoundService = Instance & {}
-type Debris = Instance & { AddItem: (self: Debris, item: Instance, lifetime?: number) -> () }
-type CollectionService = Instance & {
+declare class ServerStorage extends Instance {}
+declare class ServerScriptService extends Instance {}
+declare class StarterGui extends Instance {}
+declare class StarterPlayer extends Instance {}
+declare class Teams extends Instance {}
+declare class SoundService extends Instance {}
+declare class Debris extends Instance { AddItem: (self: Debris, item: Instance, lifetime?: number) -> () }
+declare class CollectionService extends Instance {
     AddTag: (self: CollectionService, instance: Instance, tag: string) -> (),
     HasTag: (self: CollectionService, instance: Instance, tag: string) -> boolean,
     GetTagged: (self: CollectionService, tag: string) -> Instance[],
     GetInstanceAddedSignal: (self: CollectionService, tag: string) -> RBXScriptSignal,
 }
-type HttpService = Instance & {
+declare class HttpService extends Instance {
     JSONEncode: (self: HttpService, value: unknown) -> string,
     JSONDecode: (self: HttpService, json: string) -> unknown,
     GenerateGUID: (self: HttpService, wrapInCurlyBraces?: boolean) -> string,
 }
-type DataStoreService = Instance & {
+declare class DataStoreService extends Instance {
     GetDataStore: (self: DataStoreService, name: string, scope?: string) -> Instance,
 }
 
--- Services are a map of their own, so the same map serves both spellings:
--- intersecting it into `DataModel` gives `game.ReplicatedStorage`, and
--- indexing it gives `game:GetService("ReplicatedStorage")`.
+-- `game:GetService("Players")` looks the name up in this map. `K` is
+-- constrained to its keys, which is both what makes the argument infer as a
+-- string *literal* rather than widening to `string`, and what catches a typo.
 type Services = {
     Workspace: Workspace,
     Players: Players,
@@ -339,18 +352,41 @@ type Services = {
     ContextActionService: ContextActionService,
 }
 
-type DataModel = Instance & Services & {
+declare class ServiceProvider extends Instance {
+    GetService: <K extends keyof Services>(self: ServiceProvider, name: K) -> Services[K],
+    FindService: <K extends keyof Services>(self: ServiceProvider, name: K) -> Services[K] | nil,
+}
+
+declare class DataModel extends ServiceProvider {
     PlaceId: number,
     JobId: string,
     BindToClose: (self: DataModel, callback: () -> ()) -> (),
 
-    -- `K` is constrained to the service names, which is both what makes the
-    -- argument infer as a string *literal* rather than widening to `string`,
-    -- and what catches a typo.
-    GetService: <K extends keyof Services>(self: DataModel, name: K) -> Services[K],
+    -- Each service is also a child of `game` under its own name, so
+    -- `game.ReplicatedStorage` reads the same way as `GetService`.
+    Workspace: Workspace,
+    Players: Players,
+    RunService: RunService,
+    UserInputService: UserInputService,
+    TweenService: TweenService,
+    Lighting: Lighting,
+    ReplicatedStorage: ReplicatedStorage,
+    ReplicatedFirst: ReplicatedFirst,
+    ServerStorage: ServerStorage,
+    ServerScriptService: ServerScriptService,
+    StarterGui: StarterGui,
+    StarterPlayer: StarterPlayer,
+    Teams: Teams,
+    SoundService: SoundService,
+    Debris: Debris,
+    CollectionService: CollectionService,
+    HttpService: HttpService,
+    DataStoreService: DataStoreService,
+    TeleportService: TeleportService,
+    MarketplaceService: MarketplaceService,
+    PhysicsService: PhysicsService,
+    ContextActionService: ContextActionService,
 }
-
-
 
 -- ============================================================
 -- The class map
@@ -373,16 +409,23 @@ type ClassMap = {
     Configuration: Configuration,
     Attachment: Attachment,
     Humanoid: Humanoid,
+    BackpackItem: BackpackItem,
     Tool: Tool,
+    Accoutrement: Accoutrement,
     Accessory: Accessory,
     Player: Player,
     LuaSourceContainer: LuaSourceContainer,
+    BaseScript: BaseScript,
     Script: Script,
     LocalScript: LocalScript,
     ModuleScript: ModuleScript,
     Sound: Sound,
     Camera: Camera,
+    GuiBase: GuiBase,
+    GuiBase2d: GuiBase2d,
+    LayerCollector: LayerCollector,
     GuiObject: GuiObject,
+    GuiButton: GuiButton,
     Frame: Frame,
     TextLabel: TextLabel,
     TextButton: TextButton,
@@ -400,15 +443,21 @@ type ClassMap = {
 -- The abstract classes cannot be constructed, so `Instance.new` works over
 -- everything else — written with `Omit` rather than a second hand-kept list.
 type CreatableClassMap = Omit<ClassMap,
-    "Instance" | "PVInstance" | "BasePart" | "GuiObject" | "LuaSourceContainer">
+    "Instance" | "PVInstance" | "BasePart" | "BackpackItem" | "LuaSourceContainer" | "BaseScript" |
+    "GuiBase" | "GuiBase2d" | "LayerCollector" | "GuiObject" | "GuiButton">
 
 -- ============================================================
--- `typeof()` for the Roblox data types
+-- `type()` / `typeof()` for the Roblox types
 -- ------------------------------------------------------------
--- These extend the base overloads declared in `luau.d.luaut`. `typeof` reports
--- a Roblox data type by name rather than as `userdata`; every Instance reports
--- as `"Instance"`.
+-- These extend the base overloads declared in `@luaut/luau`. Every Roblox
+-- type is userdata to `type()`. `typeof` reports a data type by name instead,
+-- and every Instance as `"Instance"`. Since classes are not tables, none of
+-- them matches the base `"table"` overload.
 -- ============================================================
+
+declare function type(value: Instance | Vector3 | Vector2 | CFrame | Color3 | UDim | UDim2 |
+    NumberRange | Rect | Ray | Region3 | BrickColor | EnumItem | TweenInfo | Random | DateTime |
+    RBXScriptSignal | RBXScriptConnection): "userdata"
 
 declare function typeof(value: Vector3): "Vector3"
 declare function typeof(value: Vector2): "Vector2"

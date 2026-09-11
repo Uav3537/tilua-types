@@ -8,7 +8,7 @@ uses `@types/*`.
 | package | what it declares |
 |---|---|
 | [`@luaut/luau`](packages/luau) | the Luau base library, `type` / `typeof`, `Truthy` / `Falsy`, utility types (`Partial`, `Omit`, `ReturnType`, ...) |
-| [`@luaut/roblox`](packages/roblox) | Roblox classes, services, `game` / `workspace` / `script`, `Instance.new` — depends on `@luaut/luau` |
+| [`@luaut/roblox`](packages/roblox) | Roblox classes, services, `game` / `workspace` / `script`, `Instance.new` — depends on `@luaut/luau`. Needs `luaut-parser` 2.1 or later (`declare class`) |
 
 ```bash
 npm i -D @luaut/roblox
@@ -39,6 +39,15 @@ that are type libraries themselves are loaded first.
   "luaut": { "types": "index.d.luaut" },
   "dependencies": { "@luaut/luau": "^1.0.0" }
 }
+```
+
+Declare an engine type as a `declare class` rather than a `type` alias. A
+class is nominal and inherits with `extends`. It is not a table, which is what
+`typeof` and `IsA` rely on:
+
+```luau
+declare class Instance { Name: string, Parent: Instance | nil }
+declare class Folder extends Instance {}
 ```
 
 ## Publishing

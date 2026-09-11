@@ -1,6 +1,6 @@
 {
   "name": "@luaut/roblox",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Roblox type definitions for luaut: Instance classes, services and globals",
   "license": "ISC",
   "files": [
