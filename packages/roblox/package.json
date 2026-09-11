@@ -1,0 +1,30 @@
+{
+  "name": "@luaut/roblox",
+  "version": "1.0.0",
+  "description": "Roblox type definitions for luaut: Instance classes, services and globals",
+  "license": "ISC",
+  "files": [
+    "index.d.luaut",
+    "README.md"
+  ],
+  "luaut": {
+    "types": "index.d.luaut"
+  },
+  "dependencies": {
+    "@luaut/luau": "^1.0.0"
+  },
+  "keywords": [
+    "luaut",
+    "luau",
+    "roblox",
+    "types"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Uav3537/luaut-types.git",
+    "directory": "packages/roblox"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

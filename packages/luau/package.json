@@ -1,0 +1,26 @@
+{
+  "name": "@luaut/luau",
+  "version": "1.0.0",
+  "description": "Core Luau type definitions for luaut: the base library, `type`/`typeof`, and utility types",
+  "license": "ISC",
+  "files": [
+    "index.d.luaut",
+    "README.md"
+  ],
+  "luaut": {
+    "types": "index.d.luaut"
+  },
+  "keywords": [
+    "luaut",
+    "luau",
+    "types"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Uav3537/luaut-types.git",
+    "directory": "packages/luau"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

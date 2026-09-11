@@ -1,0 +1,9 @@
+{
+  "name": "luaut-types",
+  "private": true,
+  "description": "Type libraries for luaut, published as @luaut/*",
+  "workspaces": [
+    "packages/*"
+  ],
+  "license": "ISC"
+}
