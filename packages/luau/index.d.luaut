@@ -81,6 +81,29 @@ declare function getmetatable(t: unknown): unknown
 declare function newproxy(addMeta?: boolean): unknown
 declare function next<K, V>(t: { [K]: V }, key?: K): (K, V)
 
+-- `for k, v in pairs(t)` / `ipairs(t)`: the analyzer types the loop variables
+-- from `t` itself (a record's keys as literals, an array's elements). These
+-- declare the names, and their shape for any other use.
+declare function pairs<T>(t: T): ((t: T, key?: unknown) -> (unknown, unknown), T, nil)
+declare function ipairs<T>(t: T): ((t: T, index: number) -> (number, unknown), T, number)
+
+declare _VERSION: string
+declare function collectgarbage(option: "count"): number
+declare function gcinfo(): number
+declare function getfenv(target?: unknown): { [string]: unknown }
+declare function setfenv<T>(target: T, env: { [string]: unknown }): T
+declare function loadstring(source: string, chunkname?: string): (((...unknown) -> ...unknown) | nil, string | nil)
+
+declare debug: {
+    traceback: (message?: string, level?: number) -> string,
+    info: (...unknown) -> ...unknown,
+    profilebegin: (label: string) -> (),
+    profileend: () -> (),
+    setmemorycategory: (tag: string) -> (),
+    resetmemorycategory: () -> (),
+    dumpcodesize: () -> (),
+}
+
 declare string: {
     format: (fmt: string, ...unknown) -> string,
     sub: (s: string, i: number, j?: number) -> string,
