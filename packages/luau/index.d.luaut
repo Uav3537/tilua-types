@@ -21,7 +21,7 @@
 -- These two names are what the analyzer's truthiness narrowing computes, made
 -- available to write down:
 --
---     const function f(v: string | nil)
+--     function f(v: string | nil)
 --         if v then ... end     -- v: string      (Truthy<string | nil>)
 --         if not v then ... end -- v: nil         (Extract<string | nil, Falsy>)
 --     end
