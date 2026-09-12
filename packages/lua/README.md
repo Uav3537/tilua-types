@@ -13,7 +13,8 @@ it.
 It also gives arrays and strings their methods — `names:filter(f)`,
 `text:trim()` — as types (`ArrayMethods<T>`, `StringMethods`), as the Luau
 behind them (`runtime/`), and as the lowering that connects the two
-(`lowering.mjs`, which the compiler loads and asks what each call becomes). Nothing is attached to a table or to the string metatable, so they
+(`lowering.ts`, built to the `lowering.mjs` the compiler loads and asks what
+each call becomes). Nothing is attached to a table or to the string metatable, so they
 work on any array.
 
 ```luau

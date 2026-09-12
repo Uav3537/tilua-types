@@ -67,13 +67,24 @@ array's and a string's members from — and point at a JavaScript module:
 "luaut": { "types": "index.d.luaut", "lowering": "lowering.mjs" }
 ```
 
-```js
-export default {
-  runtime: { array: "local __NAME__ = {}\nfunction __NAME__.filter(t, test) ... end" },
-  methodCall({ method, receiver, use }) {
-    if (receiver?.kind === "array" && method === "filter") return { callee: `${use("array")}.filter` }
-  },
+Write it in TypeScript, against the contract luaut-parser declares, and build
+it to the `.mjs` the manifest names (`npm run build` here does that for every
+package):
+
+```ts
+// lowering.ts
+import type { LoweringPlugin } from "luaut-parser"
+
+const plugin: LoweringPlugin = {
+    runtime: { array: "local __NAME__ = {}\nfunction __NAME__.filter(t, test) ... end" },
+    methodCall({ method, receiver, use }) {
+        if (receiver?.kind === "array" && method === "filter") {
+            return { callee: `${use("array")}.filter` }
+        }
+        return undefined
+    },
 }
+export default plugin
 ```
 
 The compiler asks the module for every `receiver:method(...)` — the last
