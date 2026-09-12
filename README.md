@@ -106,6 +106,16 @@ declare class Instance { Name: string, Parent: Instance | nil }
 declare class Folder extends Instance {}
 ```
 
+## Tests
+
+`@luaut/lua` ships code as well as declarations — the methods it gives arrays
+and strings, and the lowering behind them — so there is a suite for it:
+
+```bash
+npm test                      # bundles each case and checks it builds
+LUAU=/path/to/luau npm test   # and runs it, comparing what it prints
+```
+
 ## Publishing
 
 Scoped packages need the `luaut` organization on npm. Each package publishes

@@ -7,9 +7,11 @@
   ],
   "license": "ISC",
   "scripts": {
+    "test": "node scripts/test.mjs",
     "generate:roblox": "node scripts/generate-roblox.mjs"
   },
   "devDependencies": {
+    "luaut-build": "^1.0.0",
     "luaut-parser": "^4.0.0"
   }
 }
