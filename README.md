@@ -67,15 +67,15 @@ array's and a string's members from — and point at a JavaScript module:
 "luaut": { "types": "index.d.luaut", "lowering": "lowering.mjs" }
 ```
 
-Write it in TypeScript, against the contract luaut-parser declares, and build
-it to the `.mjs` the manifest names (`npm run build` here does that for every
-package):
+The module is shipped as it is written — a type library is data and a little
+glue, and needs no build. `@ts-check` and a JSDoc type check it against
+`LoweringPlugin`, the contract luaut-parser declares, in any editor:
 
-```ts
-// lowering.ts
-import type { LoweringPlugin } from "luaut-parser"
-
-const plugin: LoweringPlugin = {
+```js
+// lowering.mjs
+// @ts-check
+/** @type {import("luaut-parser").LoweringPlugin} */
+const plugin = {
     runtime: { array: "local __NAME__ = {}\nfunction __NAME__.filter(t, test) ... end" },
     methodCall({ method, receiver, use }) {
         if (receiver?.kind === "array" && method === "filter") {
@@ -86,6 +86,9 @@ const plugin: LoweringPlugin = {
 }
 export default plugin
 ```
+
+(TypeScript works too, if a library would rather build: the contract is the
+same `LoweringPlugin`.)
 
 The compiler asks the module for every `receiver:method(...)` — the last
 library loaded first — and takes the first answer: what to call, with the

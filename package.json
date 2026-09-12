@@ -7,14 +7,9 @@
   ],
   "license": "ISC",
   "scripts": {
-    "build": "tsup",
-    "typecheck": "tsc --noEmit",
     "generate:roblox": "node scripts/generate-roblox.mjs"
   },
   "devDependencies": {
-    "@types/node": "^22.20.2",
-    "luaut-parser": "^4.0.0",
-    "tsup": "^8.5.1",
-    "typescript": "^5.0.4"
+    "luaut-parser": "^4.0.0"
   }
 }
