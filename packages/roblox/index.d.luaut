@@ -34,7 +34,6 @@ declare class EnumItem {
     EnumType: Enum,
     IsA: (self: EnumItem, enumName: string) -> boolean,
 }
-declare debug: { info: (<R...>(arg1: thread, arg2: number, arg3: string) -> R...) & (<R...>(arg1: number, arg2: string) -> R...) & (<A..., R1..., R2...>(arg1: (A...) -> R1..., arg2: string) -> R2...), traceback: ((arg1?: string, arg2?: number) -> string) & ((arg1: thread, arg2?: string, arg3?: number) -> string), profilebegin: (label: string) -> (), profileend: () -> (), getmemorycategory: () -> string, setmemorycategory: (tag: string) -> (), resetmemorycategory: () -> () }
 declare function spawn(callback: (dt: number, gt: number) -> ()): ()
 type AdReward = any
 type AnimTrackMetadata = any
@@ -8485,7 +8484,6 @@ declare function time(): number
 declare function version(): string
 declare function Version(): string
 declare function printidentity(prefix?: string): ()
-declare function collectgarbage(mode: "count"): number
 declare function stats(): Stats
 declare function Stats(): Stats
 declare script: LuaSourceContainer
@@ -8751,13 +8749,13 @@ declare class Instance extends Object {
     ClearAllChildren: (self: Instance) -> nil,
     Clone: (self: Instance) -> Instance,
     Destroy: (self: Instance) -> nil,
-    FindFirstAncestor: (self: Instance, name: string) -> (Instance | nil),
+    FindFirstAncestor: <T = Instance>(self: Instance, name: string) -> T | nil,
     FindFirstAncestorOfClass: <K extends keyof ClassMap>(self: Instance, className: K) -> ClassMap[K] | nil,
     FindFirstAncestorWhichIsA: <K extends keyof ClassMap>(self: Instance, className: K) -> ClassMap[K] | nil,
-    FindFirstChild: (self: Instance, name: string, recursive?: boolean) -> (Instance | nil),
+    FindFirstChild: <T = Instance>(self: Instance, name: string, recursive?: boolean) -> T | nil,
     FindFirstChildOfClass: <K extends keyof ClassMap>(self: Instance, className: K) -> ClassMap[K] | nil,
     FindFirstChildWhichIsA: <K extends keyof ClassMap>(self: Instance, className: K, recursive?: boolean) -> ClassMap[K] | nil,
-    FindFirstDescendant: (self: Instance, name: string) -> (Instance | nil),
+    FindFirstDescendant: <T = Instance>(self: Instance, name: string) -> T | nil,
     GetActor: (self: Instance) -> (Actor | nil),
     GetAttribute: (self: Instance, attribute: string) -> (unknown | nil),
     GetAttributeChangedSignal: (self: Instance, attribute: string) -> RBXScriptSignal<()>,
@@ -8777,8 +8775,8 @@ declare class Instance extends Object {
     RemoveTag: (self: Instance, tag: string) -> nil,
     ResetPropertyToDefault: (self: Instance, property: string) -> nil,
     SetAttribute: (self: Instance, attribute: string, value: any) -> nil,
-    WaitForChild: (self: Instance, name: string) -> Instance,
-    WaitForChild: (self: Instance, name: string, timeout: number) -> (Instance | nil),
+    WaitForChild: <T = Instance>(self: Instance, name: string) -> T,
+    WaitForChild: <T = Instance>(self: Instance, name: string, timeout: number) -> T | nil,
 }
 declare class AccessoryDescription extends Instance {
     AccessoryType: Enum.AccessoryType,

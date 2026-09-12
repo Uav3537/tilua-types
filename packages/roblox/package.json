@@ -1,6 +1,6 @@
 {
   "name": "@luaut/roblox",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "The whole Roblox API as luaut types: every class, enum, data type, service and global",
   "license": "ISC",
   "files": [

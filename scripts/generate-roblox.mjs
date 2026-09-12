@@ -547,6 +547,19 @@ const CLASS_LOOKUPS = {
     FindFirstAncestorWhichIsA: "(self: Instance, className: K) -> ClassMap[K] | nil",
 }
 
+// A child is looked up by name, and the caller knows what it expects to
+// find: `folder:FindFirstChild<Folder>("Sub")`. `Instance` is what it is
+// without saying, so code that names no type keeps working.
+const CHILD_LOOKUPS = {
+    FindFirstChild: ["(self: Instance, name: string, recursive?: boolean) -> T | nil"],
+    FindFirstAncestor: ["(self: Instance, name: string) -> T | nil"],
+    FindFirstDescendant: ["(self: Instance, name: string) -> T | nil"],
+    WaitForChild: [
+        "(self: Instance, name: string) -> T",
+        "(self: Instance, name: string, timeout: number) -> T | nil",
+    ],
+}
+
 function memberOverride(className, member) {
     if (member.kind !== "method") return undefined
     if (member.name === "IsA" && className === "Object") {
@@ -554,6 +567,11 @@ function memberOverride(className, member) {
     }
     if (className === "Instance" && CLASS_LOOKUPS[member.name]) {
         return `${member.name}: <K extends keyof ClassMap>${CLASS_LOOKUPS[member.name]}`
+    }
+    if (className === "Instance" && CHILD_LOOKUPS[member.name]) {
+        return CHILD_LOOKUPS[member.name]
+            .map(signature => `${member.name}: <T = Instance>${signature}`)
+            .join(",\n    ")
     }
     if (className === "ServiceProvider" && member.name === "GetService") {
         return "GetService: <K extends keyof Services>(self: ServiceProvider, className: K) -> Services[K]"
@@ -596,11 +614,19 @@ const emitClass = cls => {
     const name = typeName(cls.name)
     const head = `declare class ${name}${cls.superclass ? ` extends ${typeName(cls.superclass)}` : ""}`
     const body = []
+    const overridden = new Set()
     // `Enums` is the `Enum` global: the enum list plus `GetEnums`.
     for (const member of cls.members) {
         if (member.deprecated) { skipped++; continue }
         const override = memberOverride(cls.name, member)
-        if (override) { body.push(override); continue }
+        if (override) {
+            // A name the dump declares twice (`WaitForChild`) is written once.
+            if (!overridden.has(member.name)) {
+                overridden.add(member.name)
+                body.push(override)
+            }
+            continue
+        }
         if (member.kind === "indexer") body.push(`[${emit(member.key)}]: ${emit(member.value)}`)
         else if (member.kind === "property") body.push(`${member.name}: ${emit(member.t)}`)
         else body.push(`${member.name}: ${functionType(member.fn, name)}`)
