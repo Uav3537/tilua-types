@@ -75,6 +75,12 @@ declare string: {
     split: (s: string, separator?: string) -> string[],
 }
 
+-- And a string answers to it: `text:split(",")`. The rest of the methods a
+-- string has are in `@luaut/lua`.
+type StringMethods = {
+    split: (self: string, separator?: string) -> string[],
+}
+
 declare math: {
     clamp: (x: number, min: number, max: number) -> number,
     round: (x: number) -> number,

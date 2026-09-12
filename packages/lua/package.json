@@ -1,14 +1,61 @@
 {
   "name": "@luaut/lua",
-  "version": "1.0.0",
-  "description": "The Lua 5.1 standard library as luaut types: the base library and `type`",
+  "version": "2.0.0",
+  "description": "The Lua 5.1 standard library as luaut types, and the methods arrays and strings answer to",
   "license": "ISC",
   "files": [
     "index.d.luaut",
+    "runtime",
     "README.md"
   ],
   "luaut": {
-    "types": "index.d.luaut"
+    "types": "index.d.luaut",
+    "methods": [
+      {
+        "receiver": "array",
+        "runtime": "runtime/array.luau",
+        "names": [
+          "find",
+          "findIndex",
+          "filter",
+          "map",
+          "forEach",
+          "some",
+          "every",
+          "reduce",
+          "includes",
+          "indexOf",
+          "join",
+          "concat",
+          "slice",
+          "flat",
+          "reverse",
+          "sort",
+          "push",
+          "pop",
+          "shift",
+          "unshift"
+        ]
+      },
+      {
+        "receiver": "string",
+        "runtime": "runtime/string.luau",
+        "names": [
+          "trim",
+          "trimStart",
+          "trimEnd",
+          "startsWith",
+          "endsWith",
+          "includes",
+          "indexOf",
+          "slice",
+          "replace",
+          "replaceAll",
+          "padStart",
+          "padEnd"
+        ]
+      }
+    ]
   },
   "keywords": [
     "luaut",

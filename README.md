@@ -9,7 +9,7 @@ The core two are layers, the second depending on the first and adding to it:
 
 | package | what it declares |
 |---|---|
-| [`@luaut/lua`](packages/lua) | the Lua 5.1 standard library, `type` |
+| [`@luaut/lua`](packages/lua) | the Lua 5.1 standard library, `type`, and the methods arrays and strings answer to (`names:filter(f)`, `text:trim()`) |
 | [`@luaut/roblox`](packages/roblox) | Luau and Roblox: `typeof`, `buffer`, `bit32`, `utf8`, `table.create`, ... and the whole Roblox API — every class, enum, data type, service and global, generated from luau-lsp's definitions (`npm run generate:roblox`). Depends on `@luaut/lua`; needs `luaut-parser` 3.1 or later |
 | [`@luaut/sunc`](packages/sUNC) | the script-executor environment: `getgenv`, `writefile`, `hookfunction`, `Drawing`, ... following [sUNC](https://docs.sunc.io) and the UNC standard. Depends on `@luaut/roblox` |
 
@@ -58,6 +58,27 @@ declared twice takes its later type). That is all `@luaut/roblox` does to
   "dependencies": { "@luaut/lua": "^1.0.0" }
 }
 ```
+
+A library can also give arrays and strings methods. Declare their types as
+`ArrayMethods<T>` and `StringMethods` — the names luaut reads an array's and a
+string's members from — and name the Luau behind them under `luaut.methods`:
+
+```json
+"luaut": {
+  "types": "index.d.luaut",
+  "methods": [
+    { "receiver": "array", "runtime": "runtime/array.luau", "names": ["filter", "map"] },
+    { "receiver": "string", "runtime": "runtime/string.luau", "names": ["trim"] }
+  ]
+}
+```
+
+The runtime file defines one table — `local __NAME__ = {}`, with `__NAME__`
+standing for the local the compiler gives it — and each method takes the
+receiver as its first argument. A call is lowered to a call on that table, so
+nothing is attached to the value itself. A method declared in the types but
+claimed by no runtime is left as a plain Luau method call, which is how
+`text:upper()` reaches Lua's own.
 
 Declare an engine type as a `declare class` rather than a `type` alias. A
 class is nominal and inherits with `extends`. It is not a table, which is what
