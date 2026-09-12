@@ -5,19 +5,20 @@ parser ships no types of its own — not even `print` — so a project installs
 the ones it wants and lists them in `luaut.config.json`, the way TypeScript
 uses `@types/*`.
 
-They are layers, each depending on the one below and adding to it:
+Two layers, the second depending on the first and adding to it:
 
 | package | what it declares |
 |---|---|
 | [`@luaut/lua`](packages/lua) | the Lua 5.1 standard library, `type` |
-| [`@luaut/luau`](packages/luau) | what Luau adds on top: `typeof`, `buffer`, `bit32`, `utf8`, `table.create`, ... Depends on `@luaut/lua` |
-| [`@luaut/roblox`](packages/roblox) | the whole Roblox API — every class, enum, data type, service and global, generated from luau-lsp's definitions (`npm run generate:roblox`). Depends on `@luaut/luau`; needs `luaut-parser` 3.1 or later |
+| [`@luaut/roblox`](packages/roblox) | Luau and Roblox: `typeof`, `buffer`, `bit32`, `utf8`, `table.create`, ... and the whole Roblox API — every class, enum, data type, service and global, generated from luau-lsp's definitions (`npm run generate:roblox`). Depends on `@luaut/lua`; needs `luaut-parser` 3.1 or later |
 
-Layering needs `luaut-parser` 3.1 or later, which is where a second
+Luau is Roblox's language, so its additions ship with the Roblox API rather
+than as a package of their own. (`@luaut/luau` was that package through 2.x;
+`@luaut/roblox` 3.0.0 absorbs it.) What is *not* Roblox's is Lua itself, and
+that stays underneath — install `@luaut/lua` alone to write plain Lua 5.1.
+
+The layering needs `luaut-parser` 3.1 or later, which is where a second
 declaration of a name started adding to the first instead of replacing it.
-
-Install the layer you write against: `roblox` for Roblox, `luau` for Luau on
-its own, `lua` for plain Lua 5.1. Each brings the ones below it along.
 
 ```bash
 npm i -D @luaut/roblox
@@ -26,7 +27,7 @@ npm i -D @luaut/roblox
 ```jsonc
 // luaut.config.json
 {
-  "types": ["roblox"],   // brings @luaut/luau and @luaut/lua along
+  "types": ["roblox"],   // brings @luaut/lua along
   "paths": {},
   "sourceMap": null
 }
@@ -43,14 +44,14 @@ file under `luaut.types` (default `index.d.luaut`). Any of its `dependencies`
 that are type libraries themselves are loaded first — which is how a library
 builds on another. Declaring a name a second time *adds* to it: overloads of a
 function accumulate, and the members of a declared table merge (a property
-declared twice takes its later type). That is all `@luaut/luau` does to
+declared twice takes its later type). That is all `@luaut/roblox` does to
 `@luaut/lua`'s `table` and `type`.
 
 ```json
 {
   "name": "@luaut/roblox",
   "luaut": { "types": "index.d.luaut" },
-  "dependencies": { "@luaut/luau": "^3.0.0" }
+  "dependencies": { "@luaut/lua": "^1.0.0" }
 }
 ```
 
@@ -70,8 +71,7 @@ publicly (`publishConfig.access`):
 
 ```bash
 cd packages/lua && npm publish
-cd packages/luau && npm publish
 cd packages/roblox && npm publish
 ```
 
-In that order — each depends on the one before it.
+In that order — `@luaut/roblox` depends on `@luaut/lua`.

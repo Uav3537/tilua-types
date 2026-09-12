@@ -1,7 +1,7 @@
 {
   "name": "@luaut/roblox",
-  "version": "2.3.0",
-  "description": "The whole Roblox API as luaut types: every class, enum, data type, service and global",
+  "version": "3.0.0",
+  "description": "Luau and the whole Roblox API as luaut types: every class, enum, data type, service and global",
   "license": "ISC",
   "files": [
     "index.d.luaut",
@@ -12,7 +12,7 @@
     "types": "index.d.luaut"
   },
   "dependencies": {
-    "@luaut/luau": "^3.0.0"
+    "@luaut/lua": "^1.0.0"
   },
   "keywords": [
     "luaut",

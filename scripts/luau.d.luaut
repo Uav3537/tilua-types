@@ -1,23 +1,19 @@
--- What Luau adds to Lua 5.1, written in luaut.
+-- What Luau adds to Lua 5.1.
 --
--- `@luaut/lua` has the standard library this builds on; loading this package
--- brings it along. Only the differences are here: `typeof`, the `buffer` type,
--- the libraries Lua never had (`bit32`, `utf8`, `buffer`) and the members Luau
--- added to the ones it did (`table.create`, `string.split`, `math.clamp`, ...).
+-- This file is hand-written and is copied verbatim into the head of
+-- packages/roblox/index.d.luaut by generate-roblox.mjs: Luau is Roblox's, so
+-- the two ship as one library rather than two. `@luaut/lua` underneath has the
+-- standard library this builds on, and a name declared in both keeps what Lua
+-- gave it — declarations merge, overloads accumulate — so `table` here is
+-- Lua's `table` plus these members.
 --
--- A name declared here does not replace the Lua one — declarations of the same
--- name merge, and overloads accumulate — so `table` below is Lua's `table`
--- plus these members.
---
--- Roblox-only globals (`game`, `task`, `Vector3`, ...) live in `@luaut/roblox`,
--- which depends on this package and adds the `typeof` overloads for the Roblox
--- data types.
+-- Edit this file, then regenerate the Roblox definitions.
 
 -- ============================================================
 -- `typeof()`
 -- ------------------------------------------------------------
--- Luau's own: `type()`'s answers plus, in `@luaut/roblox`, the Roblox data
--- types, which it reports by name rather than as `userdata`. Narrowing works
+-- Luau's own: `type()`'s answers plus the Roblox data types further down this
+-- file, which it reports by name rather than as `userdata`. Narrowing works
 -- exactly as it does for `type()` — see `@luaut/lua` for how the overloads
 -- drive it.
 -- ============================================================

@@ -6,11 +6,12 @@ as an overload set that drives narrowing.
 
 Only what Lua itself defines is here. `typeof`, `buffer`, `bit32`, `utf8`,
 `table.create`, `string.split` and the rest of Luau's additions are in
-[`@luaut/luau`](../luau), which depends on this package and extends it — a name
-declared in both keeps what this one gave it.
+[`@luaut/roblox`](../roblox) — Luau is Roblox's language — which depends on
+this package and extends it: a name declared in both keeps what this one gave
+it.
 
 Install it directly only for plain Lua 5.1. For Luau or Roblox, install
-`@luaut/luau` or `@luaut/roblox`; each brings this along.
+`@luaut/roblox`; it brings this along.
 
 Needs `luaut-parser` 3.1 or later.
 

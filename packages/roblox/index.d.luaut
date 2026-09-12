@@ -16,6 +16,130 @@
 -- `inst:IsA("Model")`, `game:GetService("Players")` and `Instance.new("Part")`
 -- are generic signatures over the maps at the end of this file: `K` infers the
 -- string literal that was passed, and the map gives back its class.
+--
+-- The file opens with what Luau adds to Lua 5.1 (`typeof`, `buffer`, `bit32`,
+-- ...), copied from scripts/luau.d.luaut — Luau is Roblox's, so they ship
+-- together. The Lua 5.1 standard library underneath is `@luaut/lua`.
+
+-- What Luau adds to Lua 5.1.
+--
+-- This file is hand-written and is copied verbatim into the head of
+-- packages/roblox/index.d.luaut by generate-roblox.mjs: Luau is Roblox's, so
+-- the two ship as one library rather than two. `@luaut/lua` underneath has the
+-- standard library this builds on, and a name declared in both keeps what Lua
+-- gave it — declarations merge, overloads accumulate — so `table` here is
+-- Lua's `table` plus these members.
+--
+-- Edit this file, then regenerate the Roblox definitions.
+
+-- ============================================================
+-- `typeof()`
+-- ------------------------------------------------------------
+-- Luau's own: `type()`'s answers plus the Roblox data types further down this
+-- file, which it reports by name rather than as `userdata`. Narrowing works
+-- exactly as it does for `type()` — see `@luaut/lua` for how the overloads
+-- drive it.
+-- ============================================================
+
+declare function typeof(value: nil): "nil"
+declare function typeof(value: boolean): "boolean"
+declare function typeof(value: number): "number"
+declare function typeof(value: string): "string"
+declare function typeof(value: thread): "thread"
+declare function typeof(value: buffer): "buffer"
+declare function typeof(value: (...unknown) -> ...unknown): "function"
+declare function typeof(value: { [unknown]: unknown }): "table"
+declare function typeof<T>(value: T): string
+
+-- Luau's `type()` knows one answer Lua's does not.
+declare function type(value: buffer): "buffer"
+
+-- ============================================================
+-- Base library
+-- ============================================================
+
+-- Not Lua's, but every Luau host provides it.
+declare function warn(...: unknown): ()
+declare function rawlen(t: unknown): number
+
+declare debug: {
+    info: (...unknown) -> ...unknown,
+    profilebegin: (label: string) -> (),
+    profileend: () -> (),
+    setmemorycategory: (tag: string) -> (),
+    resetmemorycategory: () -> (),
+    dumpcodesize: () -> (),
+}
+
+declare string: {
+    split: (s: string, separator?: string) -> string[],
+}
+
+declare math: {
+    clamp: (x: number, min: number, max: number) -> number,
+    round: (x: number) -> number,
+    sign: (x: number) -> number,
+}
+
+declare table: {
+    find: (t: unknown[], value: unknown, init?: number) -> number | nil,
+    clear: (t: unknown) -> (),
+    clone: (t: unknown) -> unknown,
+    freeze: (t: unknown) -> unknown,
+    isfrozen: (t: unknown) -> boolean,
+    create: (count: number, value?: unknown) -> unknown[],
+    pack: (...unknown) -> { n: number, [number]: unknown },
+    unpack: (list: unknown[], i?: number, j?: number) -> ...unknown,
+    move: (src: unknown[], a: number, b: number, t: number, dst?: unknown[]) -> unknown[],
+    keys: (t: unknown) -> unknown[],
+}
+
+declare coroutine: {
+    isyieldable: () -> boolean,
+}
+
+declare utf8: {
+    char: (...number) -> string,
+    codepoint: (s: string, i?: number, j?: number) -> ...number,
+    len: (s: string, i?: number, j?: number) -> number | nil,
+    offset: (s: string, n: number, i?: number) -> number | nil,
+    nfdnormalize: (s: string) -> string,
+    nfcnormalize: (s: string) -> string,
+    charpattern: string,
+}
+
+declare bit32: {
+    band: (...number) -> number,
+    bor: (...number) -> number,
+    bxor: (...number) -> number,
+    bnot: (x: number) -> number,
+    lshift: (x: number, disp: number) -> number,
+    rshift: (x: number, disp: number) -> number,
+    arshift: (x: number, disp: number) -> number,
+    extract: (n: number, field: number, width?: number) -> number,
+    replace: (n: number, v: number, field: number, width?: number) -> number,
+    countlz: (n: number) -> number,
+    countrz: (n: number) -> number,
+}
+
+declare buffer: {
+    create: (size: number) -> buffer,
+    fromstring: (s: string) -> buffer,
+    tostring: (b: buffer) -> string,
+    len: (b: buffer) -> number,
+    readi8: (b: buffer, offset: number) -> number,
+    readu8: (b: buffer, offset: number) -> number,
+    readi32: (b: buffer, offset: number) -> number,
+    readu32: (b: buffer, offset: number) -> number,
+    readf64: (b: buffer, offset: number) -> number,
+    writei8: (b: buffer, offset: number, value: number) -> (),
+    writeu8: (b: buffer, offset: number, value: number) -> (),
+    writei32: (b: buffer, offset: number, value: number) -> (),
+    writeu32: (b: buffer, offset: number, value: number) -> (),
+    writef64: (b: buffer, offset: number, value: number) -> (),
+    copy: (dst: buffer, dstOffset: number, src: buffer, srcOffset?: number, count?: number) -> (),
+    fill: (b: buffer, offset: number, value: number, count?: number) -> (),
+}
 
 type ContentId = string
 type ProtectedString = string
@@ -19399,7 +19523,8 @@ type CreatableClassMap = {
 
 -- `type()` is "userdata" for every Roblox type; `typeof()` names the data
 -- type, or says "Instance", "EnumItem", ... These add to the overloads in
--- @luaut/luau, and a class is never a table, so none of them is "table".
+-- the Luau layer above, and a class is never a table, so none of them is
+-- "table".
 declare function type(value: Axes | BrickColor | CFrame | CatalogSearchParams | Color3 | ColorSequence | ColorSequenceKeypoint | Content | DateTime | DockWidgetPluginGuiInfo | Faces | FloatCurveKey | Font | InstanceHandle | NumberRange | NumberSequence | NumberSequenceKeypoint | OverlapParams | Path2DControlPoint | PathWaypoint | PhysicalProperties | RBXScriptConnection | Random | Ray | RaycastParams | Rect | Region3 | Region3int16 | RotationCurveKey | Secret | SecurityCapabilities | SharedTable | TweenInfo | UDim | UDim2 | User | ValueCurveKey | Vector2 | Vector2int16 | Vector3 | Vector3int16 | Object | EnumItem | Enum | Enums): "userdata"
 declare function typeof(value: Axes): "Axes"
 declare function typeof(value: BrickColor): "BrickColor"

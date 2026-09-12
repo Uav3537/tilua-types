@@ -1,8 +1,13 @@
 # @luaut/roblox
 
-The whole Roblox API as luaut types: every class (921 of them), enum (633),
-data type, service and global. Depends on `@luaut/luau`, which is loaded along
-with it. Needs `luaut-parser` 3.1 or later.
+Luau and the whole Roblox API as luaut types: every class (921 of them), enum
+(633), data type, service and global, plus what Luau adds to Lua — `typeof`,
+`buffer`, `bit32`, `utf8`, `table.create`, `string.split`, `math.clamp`, ...
+
+Luau is Roblox's language, so the two ship together. `@luaut/luau` was a
+package of its own through 2.x; 3.0.0 of this one absorbs it. Underneath is
+[`@luaut/lua`](../lua), the Lua 5.1 standard library, which this depends on and
+is loaded along with it. Needs `luaut-parser` 3.1 or later.
 
 ```bash
 npm i -D @luaut/roblox
@@ -41,7 +46,8 @@ Deprecated members are left out. Deprecated globals such as `wait` and
 ## Where it comes from
 
 `index.d.luaut` is generated. Don't edit it by hand; change
-`scripts/generate-roblox.mjs` instead. The generator converts the definitions
+`scripts/generate-roblox.mjs` instead — or `scripts/luau.d.luaut`, the
+hand-written Luau layer the generator copies into the head of the file. The generator converts the definitions
 [luau-lsp](https://github.com/JohnnyMorganz/luau-lsp) builds from the Roblox
 API dump, at a pinned commit, into luaut syntax. To pick up a newer API:
 

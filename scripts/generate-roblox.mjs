@@ -32,7 +32,10 @@ import { fileURLToPath } from "node:url"
 const LUAU_LSP_COMMIT = "12c95f732f09497d7a5a85e8c448730fd549cebc"
 const here = dirname(fileURLToPath(import.meta.url))
 const OUT = join(here, "../packages/roblox/index.d.luaut")
-const LUAU_LIB = join(here, "../packages/luau/index.d.luaut")
+// The Lua 5.1 library the output builds on, and the hand-written Luau layer
+// copied into the head of the output.
+const LUA_LIB = join(here, "../packages/lua/index.d.luaut")
+const LUAU_LAYER = join(here, "luau.d.luaut")
 
 // ------------------------------------------------------------
 // Input
@@ -425,10 +428,12 @@ function enumClassName(name) {
     return m && ENUMS.has(m[1]) ? `Enum.${m[1]}${m[2] ?? ""}` : undefined
 }
 
-// The Luau library already declares these; loading both would redeclare them.
-const luauLib = readFileSync(LUAU_LIB, "utf8")
-const LUAU_VALUES = new Set([...luauLib.matchAll(/^declare (?:function )?([A-Za-z_]\w*)/gm)].map(m => m[1]))
-const LUAU_TYPES = new Set([...luauLib.matchAll(/^type ([A-Za-z_]\w*)/gm)].map(m => m[1]))
+// Lua declares these and the Luau layer is written into this same file, so a
+// generated declaration of the same name would only repeat them.
+const luauLayer = readFileSync(LUAU_LAYER, "utf8")
+const alreadyDeclared = readFileSync(LUA_LIB, "utf8") + luauLayer
+const LUAU_VALUES = new Set([...alreadyDeclared.matchAll(/^declare (?:function )?([A-Za-z_]\w*)/gm)].map(m => m[1]))
+const LUAU_TYPES = new Set([...alreadyDeclared.matchAll(/^type ([A-Za-z_]\w*)/gm)].map(m => m[1]))
 
 // ------------------------------------------------------------
 // AST -> luaut
@@ -607,7 +612,15 @@ line(`-- Roblox type definitions for luaut: every class, enum, data type and glo
 -- \`inst:IsA("Model")\`, \`game:GetService("Players")\` and \`Instance.new("Part")\`
 -- are generic signatures over the maps at the end of this file: \`K\` infers the
 -- string literal that was passed, and the map gives back its class.
+--
+-- The file opens with what Luau adds to Lua 5.1 (\`typeof\`, \`buffer\`, \`bit32\`,
+-- ...), copied from scripts/luau.d.luaut — Luau is Roblox's, so they ship
+-- together. The Lua 5.1 standard library underneath is \`@luaut/lua\`.
 `)
+
+// The Luau layer, verbatim.
+line(luauLayer.trimEnd())
+line("")
 
 let skipped = 0
 const emitClass = cls => {
@@ -697,8 +710,8 @@ const dataTypes = [...classes.keys()].filter(n => !isObjectClass(n) && !isEnumCl
 line(`
 -- \`type()\` is "userdata" for every Roblox type; \`typeof()\` names the data
 -- type, or says "Instance", "EnumItem", ... These add to the overloads in
--- @luaut/lua and @luaut/luau, and a class is never a table, so none of them
--- is "table".`)
+-- the Luau layer above, and a class is never a table, so none of them is
+-- "table".`)
 line(`declare function type(value: ${[...dataTypes, "Object", "EnumItem", "Enum", "Enums"].join(" | ")}): "userdata"`)
 for (const name of dataTypes) line(`declare function typeof(value: ${name}): ${JSON.stringify(name)}`)
 line(`declare function typeof(value: Instance): "Instance"`)
