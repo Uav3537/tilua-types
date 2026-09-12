@@ -5,57 +5,13 @@
   "license": "ISC",
   "files": [
     "index.d.luaut",
+    "lowering.mjs",
     "runtime",
     "README.md"
   ],
   "luaut": {
     "types": "index.d.luaut",
-    "methods": [
-      {
-        "receiver": "array",
-        "runtime": "runtime/array.luau",
-        "names": [
-          "find",
-          "findIndex",
-          "filter",
-          "map",
-          "forEach",
-          "some",
-          "every",
-          "reduce",
-          "includes",
-          "indexOf",
-          "join",
-          "concat",
-          "slice",
-          "flat",
-          "reverse",
-          "sort",
-          "push",
-          "pop",
-          "shift",
-          "unshift"
-        ]
-      },
-      {
-        "receiver": "string",
-        "runtime": "runtime/string.luau",
-        "names": [
-          "trim",
-          "trimStart",
-          "trimEnd",
-          "startsWith",
-          "endsWith",
-          "includes",
-          "indexOf",
-          "slice",
-          "replace",
-          "replaceAll",
-          "padStart",
-          "padEnd"
-        ]
-      }
-    ]
+    "lowering": "lowering.mjs"
   },
   "keywords": [
     "luaut",

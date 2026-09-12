@@ -11,9 +11,9 @@ this package and extends it: a name declared in both keeps what this one gave
 it.
 
 It also gives arrays and strings their methods — `names:filter(f)`,
-`text:trim()` — as types (`ArrayMethods<T>`, `StringMethods`) and as the Luau
-behind them (`runtime/`), which the compiler emits into the output when a call
-reaches it. Nothing is attached to a table or to the string metatable, so they
+`text:trim()` — as types (`ArrayMethods<T>`, `StringMethods`), as the Luau
+behind them (`runtime/`), and as the lowering that connects the two
+(`lowering.mjs`, which the compiler loads and asks what each call becomes). Nothing is attached to a table or to the string metatable, so they
 work on any array.
 
 ```luau

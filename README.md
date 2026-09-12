@@ -59,25 +59,28 @@ declared twice takes its later type). That is all `@luaut/roblox` does to
 }
 ```
 
-A library can also give arrays and strings methods. Declare their types as
-`ArrayMethods<T>` and `StringMethods` — the names luaut reads an array's and a
-string's members from — and name the Luau behind them under `luaut.methods`:
+A library can also give values methods, and say how they run. Declare the
+types as `ArrayMethods<T>` and `StringMethods` — the names luaut reads an
+array's and a string's members from — and point at a JavaScript module:
 
 ```json
-"luaut": {
-  "types": "index.d.luaut",
-  "methods": [
-    { "receiver": "array", "runtime": "runtime/array.luau", "names": ["filter", "map"] },
-    { "receiver": "string", "runtime": "runtime/string.luau", "names": ["trim"] }
-  ]
+"luaut": { "types": "index.d.luaut", "lowering": "lowering.mjs" }
+```
+
+```js
+export default {
+  runtime: { array: "local __NAME__ = {}\nfunction __NAME__.filter(t, test) ... end" },
+  methodCall({ method, receiver, use }) {
+    if (receiver?.kind === "array" && method === "filter") return { callee: `${use("array")}.filter` }
+  },
 }
 ```
 
-The runtime file defines one table — `local __NAME__ = {}`, with `__NAME__`
-standing for the local the compiler gives it — and each method takes the
-receiver as its first argument. A call is lowered to a call on that table, so
-nothing is attached to the value itself. A method declared in the types but
-claimed by no runtime is left as a plain Luau method call, which is how
+The compiler asks the module for every `receiver:method(...)` — the last
+library loaded first — and takes the first answer: what to call, with the
+receiver as its first argument. `use(key)` names the table from `runtime`,
+emitted once and only if a call needed it, so nothing is attached to the value
+itself. Answering `undefined` leaves a plain Luau method call, which is how
 `text:upper()` reaches Lua's own.
 
 Declare an engine type as a `declare class` rather than a `type` alias. A
