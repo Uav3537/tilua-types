@@ -1,0 +1,400 @@
+-- The script-executor environment, as luaut types.
+--
+-- Names from sUNC (senS' Unified Naming Convention, https://docs.sunc.io) and
+-- the UNC standard it grew out of
+-- (https://github.com/unified-naming-convention/NamingStandard). These are the
+-- functions an executor injects into a script's environment: they are not part
+-- of Luau and not part of Roblox, so nothing here exists in a normal game.
+--
+-- Depends on `@luaut/roblox`, which is loaded along with it: almost every one
+-- of these takes or returns an engine type (`Instance`, `BasePart`,
+-- `RBXScriptSignal`), and `debug` here *adds* to the `debug` those libraries
+-- declare rather than replacing it.
+--
+-- No executor implements all of this, and several names mean slightly
+-- different things between them. Where sUNC and UNC disagree, sUNC's shape is
+-- the one written down; where only UNC has a name (`crypt`, the `rconsole`
+-- family, mouse input), it is kept, since executors still expose it.
+
+-- ============================================================
+-- Environment
+-- ============================================================
+
+-- The executor's own global table — shared by every script it runs.
+declare function getgenv(): { [string]: unknown }
+
+-- The game's global environment: the `_G` LocalScripts and ModuleScripts see.
+declare function getrenv(): { [string]: unknown }
+
+-- The Luau registry.
+declare function getreg(): { [unknown]: unknown }
+
+-- Everything the garbage collector is holding. Tables are left out unless
+-- `includeTables` is true.
+declare function getgc(includeTables?: boolean): (((...unknown) -> ...unknown) | { [unknown]: unknown })[]
+
+-- `filtergc` is `getgc` with the search done for you. The filter says what to
+-- look for, and `returnOne` asks for the first match instead of every match —
+-- which is what makes the return type two different things.
+type FunctionFilter = {
+    Name?: string,
+    IgnoreExecutor?: boolean,
+    Hash?: string,
+    Constants?: unknown[],
+    Upvalues?: unknown[],
+    Proto?: number,
+}
+
+type TableFilter = {
+    Keys?: unknown[],
+    Values?: unknown[],
+    KeyValuePairs?: { [unknown]: unknown },
+    Metatable?: { [unknown]: unknown },
+}
+
+declare function filtergc(kind: "function", filter: FunctionFilter, returnOne: true): ((...unknown) -> ...unknown) | nil
+declare function filtergc(kind: "function", filter: FunctionFilter, returnOne?: false): ((...unknown) -> ...unknown)[]
+declare function filtergc(kind: "table", filter: TableFilter, returnOne: true): { [unknown]: unknown } | nil
+declare function filtergc(kind: "table", filter: TableFilter, returnOne?: false): { [unknown]: unknown }[]
+
+-- ============================================================
+-- Closures
+-- ============================================================
+
+-- Replace what `func` does with `hook`, and give back a callable copy of the
+-- original. The hook keeps the original's type, so a hooked function is still
+-- called the way it was.
+declare function hookfunction<T>(func: T, hook: (...unknown) -> ...unknown): T
+
+-- Replace one metamethod of `object`'s metatable, returning the original.
+declare function hookmetamethod<T>(object: T, method: string, hook: (...unknown) -> ...unknown): (...unknown) -> ...unknown
+
+-- Undo every hook on a function, back to the one it started as. Errors if the
+-- function was never hooked.
+declare function restorefunction(func: (...unknown) -> ...unknown): ()
+
+-- A copy of `func` that is a distinct function with the same behaviour.
+declare function clonefunction<T>(func: T): T
+
+-- Wrap a Luau function so it looks and behaves like a C closure.
+declare function newcclosure<T>(func: T): T
+
+-- Was the caller of the current function the executor, rather than the game?
+declare function checkcaller(): boolean
+
+declare function iscclosure(func: (...unknown) -> ...unknown): boolean
+declare function islclosure(func: (...unknown) -> ...unknown): boolean
+declare function isexecutorclosure(func: (...unknown) -> ...unknown): boolean
+
+-- A hash of a function's bytecode: two functions that do the same thing have
+-- the same hash, which is how a hook finds its target across updates.
+declare function getfunctionhash(func: (...unknown) -> ...unknown): string
+
+-- ============================================================
+-- Metatables
+-- ============================================================
+
+declare function getrawmetatable<T>(object: T): { [unknown]: unknown } | nil
+declare function setrawmetatable<T>(object: T, metatable: { [unknown]: unknown } | nil): T
+declare function isreadonly(object: unknown): boolean
+declare function setreadonly(object: unknown, readonly: boolean): ()
+
+-- Inside a `__namecall` hook: which method was called.
+declare function getnamecallmethod(): string
+
+-- ============================================================
+-- Scripts and threads
+-- ============================================================
+
+declare function getcallingscript(): BaseScript | nil
+declare function getscripts(): (LocalScript | ModuleScript)[]
+declare function getrunningscripts(): (LocalScript | ModuleScript)[]
+declare function getloadedmodules(excludeCore?: boolean): ModuleScript[]
+declare function getscriptfromthread(thread: thread): BaseScript | nil
+
+-- A script's globals, the way the script itself sees them.
+declare function getsenv(script: LocalScript | ModuleScript): { [string]: unknown }
+
+declare function getscriptbytecode(script: LocalScript | ModuleScript): string
+declare function getscriptclosure(script: LocalScript | ModuleScript): (...unknown) -> ...unknown
+declare function getscripthash(script: LocalScript | ModuleScript): string
+
+-- The current thread's permission level, and a way to change it.
+declare function getthreadidentity(): number
+declare function setthreadidentity(identity: number): ()
+
+-- ============================================================
+-- Instances
+-- ============================================================
+
+-- A reference to the same instance that the game's own code cannot recognise
+-- as yours — what keeps a detection hook from seeing the instance you hold.
+declare function cloneref<T>(object: T): T
+
+-- Two references, one instance?
+declare function compareinstances(a: Instance, b: Instance): boolean
+
+-- Every instance in the data model, and those parented to nil.
+declare function getinstances(): Instance[]
+declare function getnilinstances(): Instance[]
+
+-- A hidden container for the executor's own UI, which the game cannot see.
+declare function gethui(): Folder
+
+-- Properties the engine hides from scripts: `Instance.Archivable`-style flags,
+-- and anything marked not scriptable.
+declare function gethiddenproperty(object: Instance, property: string): (unknown, boolean)
+declare function sethiddenproperty(object: Instance, property: string, value: unknown): boolean
+declare function isscriptable(object: Instance, property: string): boolean
+declare function setscriptable(object: Instance, property: string, scriptable: boolean): boolean
+
+-- The function assigned to a callback property (`OnServerInvoke`, ...).
+declare function getcallbackvalue(object: Instance, property: string): ((...unknown) -> ...unknown) | nil
+
+declare function setrbxclipboard(data: string): boolean
+
+declare cache: {
+    -- Forget an instance, so the next reference to it is a new one.
+    invalidate: (object: Instance) -> (),
+    -- Point every future reference to `object` at `newObject` instead.
+    replace: (object: Instance, newObject: Instance) -> (),
+    iscached: (object: Instance) -> boolean,
+}
+
+-- ============================================================
+-- Signals and events
+-- ============================================================
+
+-- One connection of a signal. `Function` and `Thread` are nil for connections
+-- the engine made itself.
+type Connection = {
+    Function: ((...unknown) -> ...unknown) | nil,
+    Thread: thread | nil,
+    Enabled: boolean,
+    ForeignState: boolean,
+    LuaConnection: boolean,
+    Fire: (self: Connection, ...unknown) -> (),
+    Defer: (self: Connection, ...unknown) -> (),
+    Disconnect: (self: Connection) -> (),
+    Disable: (self: Connection) -> (),
+    Enable: (self: Connection) -> (),
+}
+
+-- Any signal at all. Written as the shape every signal has rather than as
+-- `RBXScriptSignal<T...>`, because a signal's type carries the argument pack
+-- of its own event and these functions do not care which event it is.
+type AnySignal = { Connect: (self: unknown, callback: (...unknown) -> ()) -> RBXScriptConnection }
+
+declare function getconnections(signal: AnySignal): Connection[]
+
+-- Run every Luau connection of a signal now.
+declare function firesignal(signal: AnySignal, ...: unknown): ()
+
+-- Send a signal to the server, for the signals that replicate.
+declare function replicatesignal(signal: AnySignal, ...: unknown): ()
+
+declare function fireclickdetector(object: ClickDetector, distance?: number, event?: string): ()
+declare function fireproximityprompt(prompt: ProximityPrompt): ()
+
+-- `toggle` is true (or 0) to begin the touch and false (or 1) to end it.
+declare function firetouchinterest(part: BasePart, other: BasePart, toggle: boolean | number): ()
+
+-- ============================================================
+-- Filesystem
+-- ============================================================
+--
+-- Paths are relative to the executor's own workspace folder.
+
+declare function readfile(path: string): string
+declare function writefile(path: string, data: string): ()
+declare function appendfile(path: string, data: string): ()
+declare function delfile(path: string): ()
+declare function isfile(path: string): boolean
+declare function listfiles(path: string): string[]
+declare function makefolder(path: string): ()
+declare function delfolder(path: string): ()
+declare function isfolder(path: string): boolean
+declare function dofile(path: string): ()
+
+-- A `rbxasset://` id for a file on disk, usable wherever the engine takes a
+-- content id (images, sounds, meshes).
+declare function getcustomasset(path: string, noCache?: boolean): string
+
+-- ============================================================
+-- HTTP and encoding
+-- ============================================================
+
+type HttpRequest = {
+    Url: string,
+    -- "GET", "POST", "PATCH", "PUT", "DELETE", "HEAD" or "OPTIONS".
+    Method?: string,
+    Body?: string,
+    Headers?: { [string]: string },
+    Cookies?: { [string]: string },
+}
+
+type HttpResponse = {
+    Body: string,
+    StatusCode: number,
+    StatusMessage: string,
+    Success: boolean,
+    Headers: { [string]: string },
+}
+
+-- Yields until the response arrives.
+declare function request(options: HttpRequest): HttpResponse
+
+declare function base64encode(data: string): string
+declare function base64decode(data: string): string
+declare function lz4compress(data: string): string
+declare function lz4decompress(data: string, size: number): string
+
+-- UNC put the encoding and cipher helpers in one table; executors still do.
+declare crypt: {
+    base64encode: (data: string) -> string,
+    base64decode: (data: string) -> string,
+    encrypt: (data: string, key: string, iv?: string, mode?: string) -> (string, string),
+    decrypt: (data: string, key: string, iv: string, mode: string) -> string,
+    hash: (data: string, algorithm: string) -> string,
+    generatebytes: (size: number) -> string,
+    generatekey: () -> string,
+}
+
+type WebSocketConnection = {
+    Send: (self: WebSocketConnection, message: string) -> (),
+    Close: (self: WebSocketConnection) -> (),
+    OnMessage: RBXScriptSignal<string>,
+    OnClose: RBXScriptSignal<()>,
+}
+
+declare WebSocket: {
+    connect: (url: string) -> WebSocketConnection,
+}
+
+-- ============================================================
+-- Drawing
+-- ============================================================
+--
+-- Shapes drawn above the game window. `Drawing.new` gives back the type its
+-- argument names, so `Drawing.new("Circle").Radius` is a number and
+-- `Drawing.new("Line").Radius` is an error.
+
+type BaseDrawing = {
+    Visible: boolean,
+    ZIndex: number,
+    Transparency: number,
+    Color: Color3,
+    Destroy: (self: BaseDrawing) -> (),
+}
+
+type DrawingLine = BaseDrawing & { From: Vector2, To: Vector2, Thickness: number }
+type DrawingText = BaseDrawing & {
+    Text: string,
+    TextBounds: Vector2,
+    Font: number,
+    Size: number,
+    Position: Vector2,
+    Center: boolean,
+    Outline: boolean,
+    OutlineColor: Color3,
+}
+type DrawingImage = BaseDrawing & { Data: string, Size: Vector2, Position: Vector2, Rounding: number }
+type DrawingCircle = BaseDrawing & {
+    NumSides: number, Radius: number, Position: Vector2, Thickness: number, Filled: boolean,
+}
+type DrawingSquare = BaseDrawing & {
+    Size: Vector2, Position: Vector2, Thickness: number, Filled: boolean,
+}
+type DrawingQuad = BaseDrawing & {
+    PointA: Vector2, PointB: Vector2, PointC: Vector2, PointD: Vector2, Thickness: number, Filled: boolean,
+}
+type DrawingTriangle = BaseDrawing & {
+    PointA: Vector2, PointB: Vector2, PointC: Vector2, Thickness: number, Filled: boolean,
+}
+
+type Drawing = DrawingLine | DrawingText | DrawingImage | DrawingCircle
+    | DrawingSquare | DrawingQuad | DrawingTriangle
+
+declare Drawing: {
+    new: ((kind: "Line") -> DrawingLine)
+        & ((kind: "Text") -> DrawingText)
+        & ((kind: "Image") -> DrawingImage)
+        & ((kind: "Circle") -> DrawingCircle)
+        & ((kind: "Square") -> DrawingSquare)
+        & ((kind: "Quad") -> DrawingQuad)
+        & ((kind: "Triangle") -> DrawingTriangle),
+    Fonts: { UI: number, System: number, Plex: number, Monospace: number },
+}
+
+-- Destroy every drawing at once; references to them stop working.
+declare function cleardrawcache(): ()
+
+declare function getrenderproperty(drawing: Drawing, property: string): unknown
+declare function setrenderproperty(drawing: Drawing, property: string, value: unknown): ()
+declare function isrenderobj(object: unknown): boolean
+
+-- ============================================================
+-- Console
+-- ============================================================
+
+declare function rconsolecreate(): ()
+declare function rconsoledestroy(): ()
+declare function rconsoleclear(): ()
+declare function rconsoleprint(text: string): ()
+declare function rconsolesettitle(title: string): ()
+declare function rconsoleinput(): string
+
+-- ============================================================
+-- Input
+-- ============================================================
+--
+-- Real mouse and keyboard events, delivered to the window. They do nothing
+-- while the Roblox window is not the active one — `isrbxactive` says whether
+-- it is.
+
+declare function isrbxactive(): boolean
+declare function mouse1click(): ()
+declare function mouse1press(): ()
+declare function mouse1release(): ()
+declare function mouse2click(): ()
+declare function mouse2press(): ()
+declare function mouse2release(): ()
+declare function mousemoveabs(x: number, y: number): ()
+declare function mousemoverel(x: number, y: number): ()
+declare function mousescroll(pixels: number): ()
+
+-- ============================================================
+-- Debug
+-- ============================================================
+--
+-- These add to the `debug` of `@luaut/lua` and `@luaut/roblox`: the executor
+-- reaches into a function's own bytecode. Each takes a function, or a stack
+-- level counted from the caller.
+
+declare debug: {
+    getconstant: (func: ((...unknown) -> ...unknown) | number, index: number) -> unknown,
+    getconstants: (func: ((...unknown) -> ...unknown) | number) -> unknown[],
+    setconstant: (func: ((...unknown) -> ...unknown) | number, index: number, value: unknown) -> (),
+    getupvalue: (func: ((...unknown) -> ...unknown) | number, index: number) -> unknown,
+    getupvalues: (func: ((...unknown) -> ...unknown) | number) -> unknown[],
+    setupvalue: (func: ((...unknown) -> ...unknown) | number, index: number, value: unknown) -> (),
+    getproto: (func: ((...unknown) -> ...unknown) | number, index: number, active?: boolean)
+        -> ((...unknown) -> ...unknown) | ((...unknown) -> ...unknown)[],
+    getprotos: (func: ((...unknown) -> ...unknown) | number) -> ((...unknown) -> ...unknown)[],
+    getstack: (level: number, index?: number) -> unknown,
+    setstack: (level: number, index: number, value: unknown) -> (),
+}
+
+-- ============================================================
+-- Miscellaneous
+-- ============================================================
+
+-- The executor's name and version.
+declare function identifyexecutor(): (string, string)
+
+declare function setclipboard(text: string): ()
+declare function setfpscap(fps: number): ()
+declare function messagebox(text: string, caption: string, flags: number): number
+
+-- Source to run after the next teleport, in the new place.
+declare function queue_on_teleport(code: string): ()

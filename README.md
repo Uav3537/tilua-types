@@ -5,12 +5,16 @@ parser ships no types of its own — not even `print` — so a project installs
 the ones it wants and lists them in `luaut.config.json`, the way TypeScript
 uses `@types/*`.
 
-Two layers, the second depending on the first and adding to it:
+The core two are layers, the second depending on the first and adding to it:
 
 | package | what it declares |
 |---|---|
 | [`@luaut/lua`](packages/lua) | the Lua 5.1 standard library, `type` |
 | [`@luaut/roblox`](packages/roblox) | Luau and Roblox: `typeof`, `buffer`, `bit32`, `utf8`, `table.create`, ... and the whole Roblox API — every class, enum, data type, service and global, generated from luau-lsp's definitions (`npm run generate:roblox`). Depends on `@luaut/lua`; needs `luaut-parser` 3.1 or later |
+| [`@luaut/sunc`](packages/sUNC) | the script-executor environment: `getgenv`, `writefile`, `hookfunction`, `Drawing`, ... following [sUNC](https://docs.sunc.io) and the UNC standard. Depends on `@luaut/roblox` |
+
+`@luaut/sunc` is for scripts that run under an executor rather than in the
+game; it is not part of the chain the other two form.
 
 Luau is Roblox's language, so its additions ship with the Roblox API rather
 than as a package of their own. (`@luaut/luau` was that package through 2.x;
@@ -72,6 +76,7 @@ publicly (`publishConfig.access`):
 ```bash
 cd packages/lua && npm publish
 cd packages/roblox && npm publish
+cd packages/sUNC && npm publish
 ```
 
-In that order — `@luaut/roblox` depends on `@luaut/lua`.
+In that order — each depends on the one before it.
