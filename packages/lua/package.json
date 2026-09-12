@@ -1,0 +1,26 @@
+{
+  "name": "@luaut/lua",
+  "version": "1.0.0",
+  "description": "The Lua 5.1 standard library as luaut types: the base library and `type`",
+  "license": "ISC",
+  "files": [
+    "index.d.luaut",
+    "README.md"
+  ],
+  "luaut": {
+    "types": "index.d.luaut"
+  },
+  "keywords": [
+    "luaut",
+    "lua",
+    "types"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Uav3537/luaut-types.git",
+    "directory": "packages/lua"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

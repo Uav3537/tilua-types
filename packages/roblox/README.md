@@ -2,7 +2,7 @@
 
 The whole Roblox API as luaut types: every class (921 of them), enum (633),
 data type, service and global. Depends on `@luaut/luau`, which is loaded along
-with it. Needs `luaut-parser` 2.1 or later.
+with it. Needs `luaut-parser` 3.1 or later.
 
 ```bash
 npm i -D @luaut/roblox

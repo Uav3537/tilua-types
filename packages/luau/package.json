@@ -1,7 +1,7 @@
 {
   "name": "@luaut/luau",
-  "version": "2.0.0",
-  "description": "Core Luau type definitions for luaut: the base library and `type`/`typeof`",
+  "version": "3.0.0",
+  "description": "What Luau adds to Lua 5.1, as luaut types: `typeof`, buffer, bit32, utf8 and the library members Luau added",
   "license": "ISC",
   "files": [
     "index.d.luaut",
@@ -9,6 +9,9 @@
   ],
   "luaut": {
     "types": "index.d.luaut"
+  },
+  "dependencies": {
+    "@luaut/lua": "^1.0.0"
   },
   "keywords": [
     "luaut",

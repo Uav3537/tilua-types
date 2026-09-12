@@ -697,7 +697,8 @@ const dataTypes = [...classes.keys()].filter(n => !isObjectClass(n) && !isEnumCl
 line(`
 -- \`type()\` is "userdata" for every Roblox type; \`typeof()\` names the data
 -- type, or says "Instance", "EnumItem", ... These add to the overloads in
--- @luaut/luau, and a class is never a table, so none of them is "table".`)
+-- @luaut/lua and @luaut/luau, and a class is never a table, so none of them
+-- is "table".`)
 line(`declare function type(value: ${[...dataTypes, "Object", "EnumItem", "Enum", "Enums"].join(" | ")}): "userdata"`)
 for (const name of dataTypes) line(`declare function typeof(value: ${name}): ${JSON.stringify(name)}`)
 line(`declare function typeof(value: Instance): "Instance"`)
