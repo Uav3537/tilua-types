@@ -226,8 +226,7 @@ declare function getcustomasset(path: string, noCache?: boolean): string
 
 type HttpRequest = {
     Url: string,
-    -- "GET", "POST", "PATCH", "PUT", "DELETE", "HEAD" or "OPTIONS".
-    Method?: string,
+    Method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE" | "HEAD" | "OPTIONS",
     Body?: string,
     Headers?: { [string]: string },
     Cookies?: { [string]: string },
