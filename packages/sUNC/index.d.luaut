@@ -31,7 +31,7 @@ declare function getreg(): { [unknown]: unknown }
 
 -- Everything the garbage collector is holding. Tables are left out unless
 -- `includeTables` is true.
-declare function getgc(includeTables?: boolean): (((...unknown) -> ...unknown) | { [unknown]: unknown })[]
+declare function getgc(includeTables?: boolean): (((...unknown) => ...unknown) | { [unknown]: unknown })[]
 
 -- `filtergc` is `getgc` with the search done for you. The filter says what to
 -- look for, and `returnOne` asks for the first match instead of every match —
@@ -52,8 +52,8 @@ type TableFilter = {
     Metatable?: { [unknown]: unknown },
 }
 
-declare function filtergc(kind: "function", filter: FunctionFilter, returnOne: true): ((...unknown) -> ...unknown) | nil
-declare function filtergc(kind: "function", filter: FunctionFilter, returnOne?: false): ((...unknown) -> ...unknown)[]
+declare function filtergc(kind: "function", filter: FunctionFilter, returnOne: true): ((...unknown) => ...unknown) | nil
+declare function filtergc(kind: "function", filter: FunctionFilter, returnOne?: false): ((...unknown) => ...unknown)[]
 declare function filtergc(kind: "table", filter: TableFilter, returnOne: true): { [unknown]: unknown } | nil
 declare function filtergc(kind: "table", filter: TableFilter, returnOne?: false): { [unknown]: unknown }[]
 
@@ -64,14 +64,14 @@ declare function filtergc(kind: "table", filter: TableFilter, returnOne?: false)
 -- Replace what `func` does with `hook`, and give back a callable copy of the
 -- original. The hook keeps the original's type, so a hooked function is still
 -- called the way it was.
-declare function hookfunction<T>(func: T, hook: (...unknown) -> ...unknown): T
+declare function hookfunction<T>(func: T, hook: (...unknown) => ...unknown): T
 
 -- Replace one metamethod of `object`'s metatable, returning the original.
-declare function hookmetamethod<T>(object: T, method: string, hook: (...unknown) -> ...unknown): (...unknown) -> ...unknown
+declare function hookmetamethod<T>(object: T, method: string, hook: (...unknown) => ...unknown): (...unknown) => ...unknown
 
 -- Undo every hook on a function, back to the one it started as. Errors if the
 -- function was never hooked.
-declare function restorefunction(func: (...unknown) -> ...unknown): ()
+declare function restorefunction(func: (...unknown) => ...unknown): ()
 
 -- A copy of `func` that is a distinct function with the same behaviour.
 declare function clonefunction<T>(func: T): T
@@ -82,13 +82,13 @@ declare function newcclosure<T>(func: T): T
 -- Was the caller of the current function the executor, rather than the game?
 declare function checkcaller(): boolean
 
-declare function iscclosure(func: (...unknown) -> ...unknown): boolean
-declare function islclosure(func: (...unknown) -> ...unknown): boolean
-declare function isexecutorclosure(func: (...unknown) -> ...unknown): boolean
+declare function iscclosure(func: (...unknown) => ...unknown): boolean
+declare function islclosure(func: (...unknown) => ...unknown): boolean
+declare function isexecutorclosure(func: (...unknown) => ...unknown): boolean
 
 -- A hash of a function's bytecode: two functions that do the same thing have
 -- the same hash, which is how a hook finds its target across updates.
-declare function getfunctionhash(func: (...unknown) -> ...unknown): string
+declare function getfunctionhash(func: (...unknown) => ...unknown): string
 
 -- ============================================================
 -- Metatables
@@ -116,7 +116,7 @@ declare function getscriptfromthread(thread: thread): BaseScript | nil
 declare function getsenv(script: LocalScript | ModuleScript): { [string]: unknown }
 
 declare function getscriptbytecode(script: LocalScript | ModuleScript): string
-declare function getscriptclosure(script: LocalScript | ModuleScript): (...unknown) -> ...unknown
+declare function getscriptclosure(script: LocalScript | ModuleScript): (...unknown) => ...unknown
 declare function getscripthash(script: LocalScript | ModuleScript): string
 
 -- The current thread's permission level, and a way to change it.
@@ -149,16 +149,16 @@ declare function isscriptable(object: Instance, property: string): boolean
 declare function setscriptable(object: Instance, property: string, scriptable: boolean): boolean
 
 -- The function assigned to a callback property (`OnServerInvoke`, ...).
-declare function getcallbackvalue(object: Instance, property: string): ((...unknown) -> ...unknown) | nil
+declare function getcallbackvalue(object: Instance, property: string): ((...unknown) => ...unknown) | nil
 
 declare function setrbxclipboard(data: string): boolean
 
 declare cache: {
     -- Forget an instance, so the next reference to it is a new one.
-    invalidate: (object: Instance) -> (),
+    invalidate: (object: Instance) => (),
     -- Point every future reference to `object` at `newObject` instead.
-    replace: (object: Instance, newObject: Instance) -> (),
-    iscached: (object: Instance) -> boolean,
+    replace: (object: Instance, newObject: Instance) => (),
+    iscached: (object: Instance) => boolean,
 }
 
 -- ============================================================
@@ -168,22 +168,22 @@ declare cache: {
 -- One connection of a signal. `Function` and `Thread` are nil for connections
 -- the engine made itself.
 type Connection = {
-    Function: ((...unknown) -> ...unknown) | nil,
+    Function: ((...unknown) => ...unknown) | nil,
     Thread: thread | nil,
     Enabled: boolean,
     ForeignState: boolean,
     LuaConnection: boolean,
-    Fire: (self: Connection, ...unknown) -> (),
-    Defer: (self: Connection, ...unknown) -> (),
-    Disconnect: (self: Connection) -> (),
-    Disable: (self: Connection) -> (),
-    Enable: (self: Connection) -> (),
+    Fire: (self: Connection, ...unknown) => (),
+    Defer: (self: Connection, ...unknown) => (),
+    Disconnect: (self: Connection) => (),
+    Disable: (self: Connection) => (),
+    Enable: (self: Connection) => (),
 }
 
 -- Any signal at all. Written as the shape every signal has rather than as
 -- `RBXScriptSignal<T...>`, because a signal's type carries the argument pack
 -- of its own event and these functions do not care which event it is.
-type AnySignal = { Connect: (self: unknown, callback: (...unknown) -> ()) -> RBXScriptConnection }
+type AnySignal = { Connect: (self: unknown, callback: (...unknown) => ()) => RBXScriptConnection }
 
 declare function getconnections(signal: AnySignal): Connection[]
 
@@ -250,24 +250,24 @@ declare function lz4decompress(data: string, size: number): string
 
 -- UNC put the encoding and cipher helpers in one table; executors still do.
 declare crypt: {
-    base64encode: (data: string) -> string,
-    base64decode: (data: string) -> string,
-    encrypt: (data: string, key: string, iv?: string, mode?: string) -> (string, string),
-    decrypt: (data: string, key: string, iv: string, mode: string) -> string,
-    hash: (data: string, algorithm: string) -> string,
-    generatebytes: (size: number) -> string,
-    generatekey: () -> string,
+    base64encode: (data: string) => string,
+    base64decode: (data: string) => string,
+    encrypt: (data: string, key: string, iv?: string, mode?: string) => (string, string),
+    decrypt: (data: string, key: string, iv: string, mode: string) => string,
+    hash: (data: string, algorithm: string) => string,
+    generatebytes: (size: number) => string,
+    generatekey: () => string,
 }
 
 type WebSocketConnection = {
-    Send: (self: WebSocketConnection, message: string) -> (),
-    Close: (self: WebSocketConnection) -> (),
+    Send: (self: WebSocketConnection, message: string) => (),
+    Close: (self: WebSocketConnection) => (),
     OnMessage: RBXScriptSignal<string>,
     OnClose: RBXScriptSignal<()>,
 }
 
 declare WebSocket: {
-    connect: (url: string) -> WebSocketConnection,
+    connect: (url: string) => WebSocketConnection,
 }
 
 -- ============================================================
@@ -283,7 +283,7 @@ type BaseDrawing = {
     ZIndex: number,
     Transparency: number,
     Color: Color3,
-    Destroy: (self: BaseDrawing) -> (),
+    Destroy: (self: BaseDrawing) => (),
 }
 
 type DrawingLine = BaseDrawing & { From: Vector2, To: Vector2, Thickness: number }
@@ -315,13 +315,13 @@ type Drawing = DrawingLine | DrawingText | DrawingImage | DrawingCircle
     | DrawingSquare | DrawingQuad | DrawingTriangle
 
 declare Drawing: {
-    new: ((kind: "Line") -> DrawingLine)
-        & ((kind: "Text") -> DrawingText)
-        & ((kind: "Image") -> DrawingImage)
-        & ((kind: "Circle") -> DrawingCircle)
-        & ((kind: "Square") -> DrawingSquare)
-        & ((kind: "Quad") -> DrawingQuad)
-        & ((kind: "Triangle") -> DrawingTriangle),
+    new: ((kind: "Line") => DrawingLine)
+        & ((kind: "Text") => DrawingText)
+        & ((kind: "Image") => DrawingImage)
+        & ((kind: "Circle") => DrawingCircle)
+        & ((kind: "Square") => DrawingSquare)
+        & ((kind: "Quad") => DrawingQuad)
+        & ((kind: "Triangle") => DrawingTriangle),
     Fonts: { UI: number, System: number, Plex: number, Monospace: number },
 }
 
@@ -371,17 +371,17 @@ declare function mousescroll(pixels: number): ()
 -- level counted from the caller.
 
 declare debug: {
-    getconstant: (func: ((...unknown) -> ...unknown) | number, index: number) -> unknown,
-    getconstants: (func: ((...unknown) -> ...unknown) | number) -> unknown[],
-    setconstant: (func: ((...unknown) -> ...unknown) | number, index: number, value: unknown) -> (),
-    getupvalue: (func: ((...unknown) -> ...unknown) | number, index: number) -> unknown,
-    getupvalues: (func: ((...unknown) -> ...unknown) | number) -> unknown[],
-    setupvalue: (func: ((...unknown) -> ...unknown) | number, index: number, value: unknown) -> (),
-    getproto: (func: ((...unknown) -> ...unknown) | number, index: number, active?: boolean)
-        -> ((...unknown) -> ...unknown) | ((...unknown) -> ...unknown)[],
-    getprotos: (func: ((...unknown) -> ...unknown) | number) -> ((...unknown) -> ...unknown)[],
-    getstack: (level: number, index?: number) -> unknown,
-    setstack: (level: number, index: number, value: unknown) -> (),
+    getconstant: (func: ((...unknown) => ...unknown) | number, index: number) => unknown,
+    getconstants: (func: ((...unknown) => ...unknown) | number) => unknown[],
+    setconstant: (func: ((...unknown) => ...unknown) | number, index: number, value: unknown) => (),
+    getupvalue: (func: ((...unknown) => ...unknown) | number, index: number) => unknown,
+    getupvalues: (func: ((...unknown) => ...unknown) | number) => unknown[],
+    setupvalue: (func: ((...unknown) => ...unknown) | number, index: number, value: unknown) => (),
+    getproto: (func: ((...unknown) => ...unknown) | number, index: number, active?: boolean)
+        => ((...unknown) => ...unknown) | ((...unknown) => ...unknown)[],
+    getprotos: (func: ((...unknown) => ...unknown) | number) => ((...unknown) => ...unknown)[],
+    getstack: (level: number, index?: number) => unknown,
+    setstack: (level: number, index: number, value: unknown) => (),
 }
 
 -- ============================================================

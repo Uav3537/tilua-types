@@ -28,7 +28,7 @@ declare function type(value: boolean): "boolean"
 declare function type(value: number): "number"
 declare function type(value: string): "string"
 declare function type(value: thread): "thread"
-declare function type(value: (...unknown) -> ...unknown): "function"
+declare function type(value: (...unknown) => ...unknown): "function"
 declare function type(value: { [unknown]: unknown }): "table"
 declare function type<T>(value: T): string
 
@@ -56,8 +56,8 @@ declare function error(message: unknown, level?: number): never
 
 declare function assert<T>(value: T, message?: string): asserts value
 
-declare function pcall<T>(fn: (...unknown) -> T, ...: unknown): (boolean, T)
-declare function xpcall<T>(fn: (...unknown) -> T, handler: (err: unknown) -> unknown, ...: unknown): (boolean, T)
+declare function pcall<T>(fn: (...unknown) => T, ...: unknown): (boolean, T)
+declare function xpcall<T>(fn: (...unknown) => T, handler: (err: unknown) => unknown, ...: unknown): (boolean, T)
 declare function select(n: unknown, ...: unknown): unknown
 declare function unpack<V>(list: V[], i?: number, j?: number): ...V
 declare function rawget(t: unknown, key: unknown): unknown
@@ -71,77 +71,77 @@ declare function next<K, V>(t: { [K]: V }, key?: K): (K, V)
 -- `for k, v in pairs(t)` / `ipairs(t)`: the analyzer types the loop variables
 -- from `t` itself (a record's keys as literals, an array's elements). These
 -- declare the names, and their shape for any other use.
-declare function pairs<T>(t: T): ((t: T, key?: unknown) -> (unknown, unknown), T, nil)
-declare function ipairs<T>(t: T): ((t: T, index: number) -> (number, unknown), T, number)
+declare function pairs<T>(t: T): ((t: T, key?: unknown) => (unknown, unknown), T, nil)
+declare function ipairs<T>(t: T): ((t: T, index: number) => (number, unknown), T, number)
 
 declare function collectgarbage(option: "count"): number
 declare function gcinfo(): number
 declare function getfenv(target?: unknown): { [string]: unknown }
 declare function setfenv<T>(target: T, env: { [string]: unknown }): T
-declare function loadstring(source: string, chunkname?: string): (((...unknown) -> ...unknown) | nil, string | nil)
+declare function loadstring(source: string, chunkname?: string): (((...unknown) => ...unknown) | nil, string | nil)
 
 declare debug: {
-    traceback: (message?: string, level?: number) -> string,
+    traceback: (message?: string, level?: number) => string,
 }
 
 declare string: {
-    format: (fmt: string, ...unknown) -> string,
-    sub: (s: string, i: number, j?: number) -> string,
-    len: (s: string) -> number,
-    upper: (s: string) -> string,
-    lower: (s: string) -> string,
-    rep: (s: string, n: number, sep?: string) -> string,
-    reverse: (s: string) -> string,
-    find: (s: string, pattern: string, init?: number, plain?: boolean) -> (number | nil, number | nil),
-    match: (s: string, pattern: string, init?: number) -> ...unknown,
-    gmatch: (s: string, pattern: string) -> () -> ...string,
-    gsub: (s: string, pattern: string, repl: unknown, n?: number) -> (string, number),
-    byte: (s: string, i?: number, j?: number) -> ...number,
-    char: (...number) -> string,
+    format: (fmt: string, ...unknown) => string,
+    sub: (s: string, i: number, j?: number) => string,
+    len: (s: string) => number,
+    upper: (s: string) => string,
+    lower: (s: string) => string,
+    rep: (s: string, n: number, sep?: string) => string,
+    reverse: (s: string) => string,
+    find: (s: string, pattern: string, init?: number, plain?: boolean) => (number | nil, number | nil),
+    match: (s: string, pattern: string, init?: number) => ...unknown,
+    gmatch: (s: string, pattern: string) => () => ...string,
+    gsub: (s: string, pattern: string, repl: unknown, n?: number) => (string, number),
+    byte: (s: string, i?: number, j?: number) => ...number,
+    char: (...number) => string,
 }
 
 declare math: {
-    floor: (x: number) -> number,
-    ceil: (x: number) -> number,
-    abs: (x: number) -> number,
-    sqrt: (x: number) -> number,
-    min: (...number) -> number,
-    max: (...number) -> number,
-    random: (m?: number, n?: number) -> number,
-    pow: (x: number, y: number) -> number,
-    log: (x: number, base?: number) -> number,
-    sin: (x: number) -> number,
-    cos: (x: number) -> number,
-    tan: (x: number) -> number,
-    atan2: (y: number, x: number) -> number,
-    rad: (deg: number) -> number,
-    deg: (rad: number) -> number,
+    floor: (x: number) => number,
+    ceil: (x: number) => number,
+    abs: (x: number) => number,
+    sqrt: (x: number) => number,
+    min: (...number) => number,
+    max: (...number) => number,
+    random: (m?: number, n?: number) => number,
+    pow: (x: number, y: number) => number,
+    log: (x: number, base?: number) => number,
+    sin: (x: number) => number,
+    cos: (x: number) => number,
+    tan: (x: number) => number,
+    atan2: (y: number, x: number) => number,
+    rad: (deg: number) => number,
+    deg: (rad: number) => number,
     huge: number,
     pi: number,
 }
 
 declare table: {
     -- `insert(t, v)` appends; `insert(t, pos, v)` puts it there.
-    insert: (<T>(t: T[], value: T) -> ()) & (<T>(t: T[], pos: number, value: T) -> ()),
-    remove: <T>(t: T[], pos?: number) -> T | nil,
-    concat: (t: (string | number)[], sep?: string, i?: number, j?: number) -> string,
-    sort: <T>(t: T[], compare?: (a: T, b: T) -> boolean) -> (),
+    insert: (<T>(t: T[], value: T) => ()) & (<T>(t: T[], pos: number, value: T) => ()),
+    remove: <T>(t: T[], pos?: number) => T | nil,
+    concat: (t: (string | number)[], sep?: string, i?: number, j?: number) => string,
+    sort: <T>(t: T[], compare?: (a: T, b: T) => boolean) => (),
 }
 
 declare os: {
-    time: (t?: unknown) -> number,
-    clock: () -> number,
-    date: (format?: string, time?: number) -> unknown,
-    difftime: (a: number, b: number) -> number,
+    time: (t?: unknown) => number,
+    clock: () => number,
+    date: (format?: string, time?: number) => unknown,
+    difftime: (a: number, b: number) => number,
 }
 
 declare coroutine: {
-    create: (fn: (...unknown) -> ...unknown) -> thread,
-    resume: (co: thread, ...unknown) -> ...unknown,
-    yield: (...unknown) -> ...unknown,
-    wrap: (fn: (...unknown) -> ...unknown) -> (...unknown) -> ...unknown,
-    status: (co: thread) -> string,
-    running: () -> thread,
+    create: (fn: (...unknown) => ...unknown) => thread,
+    resume: (co: thread, ...unknown) => ...unknown,
+    yield: (...unknown) => ...unknown,
+    wrap: (fn: (...unknown) => ...unknown) => (...unknown) => ...unknown,
+    status: (co: thread) => string,
+    running: () => thread,
 }
 
 -- ============================================================
@@ -164,26 +164,26 @@ declare coroutine: {
 -- `push`, `pop`, `shift`, `unshift`, `sort` and `reverse` change the array
 -- they are called on; everything else returns a new one.
 type ArrayMethods<T> = {
-    find: (self: T[], test: (value: T, index: number) -> boolean) -> T | nil,
-    findIndex: (self: T[], test: (value: T, index: number) -> boolean) -> number | nil,
-    filter: (self: T[], test: (value: T, index: number) -> boolean) -> T[],
-    map: <U>(self: T[], transform: (value: T, index: number) -> U) -> U[],
-    forEach: (self: T[], visit: (value: T, index: number) -> ()) -> (),
-    some: (self: T[], test: (value: T, index: number) -> boolean) -> boolean,
-    every: (self: T[], test: (value: T, index: number) -> boolean) -> boolean,
-    reduce: <U>(self: T[], step: (total: U, value: T, index: number) -> U, initial: U) -> U,
-    includes: (self: T[], value: T) -> boolean,
-    indexOf: (self: T[], value: T, start?: number) -> number | nil,
-    join: (self: T[], separator?: string) -> string,
-    concat: (self: T[], ...T[]) -> T[],
-    slice: (self: T[], start?: number, stop?: number) -> T[],
-    flat: (self: T[]) -> T[],
-    reverse: (self: T[]) -> T[],
-    sort: (self: T[], compare?: (a: T, b: T) -> boolean) -> T[],
-    push: (self: T[], ...T) -> number,
-    pop: (self: T[]) -> T | nil,
-    shift: (self: T[]) -> T | nil,
-    unshift: (self: T[], ...T) -> number,
+    find: (self: T[], test: (value: T, index: number) => boolean) => T | nil,
+    findIndex: (self: T[], test: (value: T, index: number) => boolean) => number | nil,
+    filter: (self: T[], test: (value: T, index: number) => boolean) => T[],
+    map: <U>(self: T[], transform: (value: T, index: number) => U) => U[],
+    forEach: (self: T[], visit: (value: T, index: number) => ()) => (),
+    some: (self: T[], test: (value: T, index: number) => boolean) => boolean,
+    every: (self: T[], test: (value: T, index: number) => boolean) => boolean,
+    reduce: <U>(self: T[], step: (total: U, value: T, index: number) => U, initial: U) => U,
+    includes: (self: T[], value: T) => boolean,
+    indexOf: (self: T[], value: T, start?: number) => number | nil,
+    join: (self: T[], separator?: string) => string,
+    concat: (self: T[], ...T[]) => T[],
+    slice: (self: T[], start?: number, stop?: number) => T[],
+    flat: (self: T[]) => T[],
+    reverse: (self: T[]) => T[],
+    sort: (self: T[], compare?: (a: T, b: T) => boolean) => T[],
+    push: (self: T[], ...T) => number,
+    pop: (self: T[]) => T | nil,
+    shift: (self: T[]) => T | nil,
+    unshift: (self: T[], ...T) => number,
 }
 
 -- The methods every string has. The first group is Luau's own string library,
@@ -193,29 +193,29 @@ type ArrayMethods<T> = {
 -- Positions are Luau's here too: `sub` and `slice` count from 1, and
 -- `indexOf` gives `nil` when the text is not there.
 type StringMethods = {
-    upper: (self: string) -> string,
-    lower: (self: string) -> string,
-    len: (self: string) -> number,
-    sub: (self: string, i: number, j?: number) -> string,
-    rep: (self: string, n: number, separator?: string) -> string,
-    reverse: (self: string) -> string,
-    format: (self: string, ...unknown) -> string,
-    byte: (self: string, i?: number, j?: number) -> ...number,
-    find: (self: string, pattern: string, init?: number, plain?: boolean) -> (number | nil, number | nil),
-    match: (self: string, pattern: string, init?: number) -> ...unknown,
-    gmatch: (self: string, pattern: string) -> () -> ...string,
-    gsub: (self: string, pattern: string, replacement: unknown, n?: number) -> (string, number),
+    upper: (self: string) => string,
+    lower: (self: string) => string,
+    len: (self: string) => number,
+    sub: (self: string, i: number, j?: number) => string,
+    rep: (self: string, n: number, separator?: string) => string,
+    reverse: (self: string) => string,
+    format: (self: string, ...unknown) => string,
+    byte: (self: string, i?: number, j?: number) => ...number,
+    find: (self: string, pattern: string, init?: number, plain?: boolean) => (number | nil, number | nil),
+    match: (self: string, pattern: string, init?: number) => ...unknown,
+    gmatch: (self: string, pattern: string) => () => ...string,
+    gsub: (self: string, pattern: string, replacement: unknown, n?: number) => (string, number),
 
-    trim: (self: string) -> string,
-    trimStart: (self: string) -> string,
-    trimEnd: (self: string) -> string,
-    startsWith: (self: string, text: string) -> boolean,
-    endsWith: (self: string, text: string) -> boolean,
-    includes: (self: string, text: string) -> boolean,
-    indexOf: (self: string, text: string, start?: number) -> number | nil,
-    slice: (self: string, start?: number, stop?: number) -> string,
-    replace: (self: string, text: string, replacement: string) -> string,
-    replaceAll: (self: string, text: string, replacement: string) -> string,
-    padStart: (self: string, length: number, padding?: string) -> string,
-    padEnd: (self: string, length: number, padding?: string) -> string,
+    trim: (self: string) => string,
+    trimStart: (self: string) => string,
+    trimEnd: (self: string) => string,
+    startsWith: (self: string, text: string) => boolean,
+    endsWith: (self: string, text: string) => boolean,
+    includes: (self: string, text: string) => boolean,
+    indexOf: (self: string, text: string, start?: number) => number | nil,
+    slice: (self: string, start?: number, stop?: number) => string,
+    replace: (self: string, text: string, replacement: string) => string,
+    replaceAll: (self: string, text: string, replacement: string) => string,
+    padStart: (self: string, length: number, padding?: string) => string,
+    padEnd: (self: string, length: number, padding?: string) => string,
 }
