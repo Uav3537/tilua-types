@@ -1,6 +1,6 @@
 {
   "name": "@luaut/lua",
-  "version": "2.1.0",
+  "version": "3.0.0",
   "description": "The Lua 5.1 standard library as luaut types, and the methods arrays and strings answer to",
   "license": "ISC",
   "files": [

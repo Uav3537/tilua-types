@@ -1,6 +1,6 @@
 {
   "name": "@luaut/sunc",
-  "version": "1.0.1",
+  "version": "2.0.0",
   "description": "The script-executor environment as luaut types: sUNC and UNC names (getgenv, writefile, hookfunction, Drawing, ...)",
   "license": "ISC",
   "files": [
@@ -11,7 +11,7 @@
     "types": "index.d.luaut"
   },
   "dependencies": {
-    "@luaut/roblox": "^3.1.0"
+    "@luaut/roblox": "^4.0.0"
   },
   "keywords": [
     "luaut",

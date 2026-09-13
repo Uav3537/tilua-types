@@ -11,7 +11,7 @@
     "generate:roblox": "node scripts/generate-roblox.mjs"
   },
   "devDependencies": {
-    "luaut-build": "^1.0.0",
-    "luaut-parser": "^4.0.0"
+    "luaut-build": "^2.0.0",
+    "luaut-parser": "^5.0.0"
   }
 }
