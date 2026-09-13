@@ -121,10 +121,11 @@ declare math: {
 }
 
 declare table: {
-    insert: (t: unknown[], a: unknown, b?: unknown) -> (),
-    remove: (t: unknown[], pos?: number) -> unknown,
-    concat: (t: unknown[], sep?: string, i?: number, j?: number) -> string,
-    sort: (t: unknown[], comp?: unknown) -> (),
+    -- `insert(t, v)` appends; `insert(t, pos, v)` puts it there.
+    insert: (<T>(t: T[], value: T) -> ()) & (<T>(t: T[], pos: number, value: T) -> ()),
+    remove: <T>(t: T[], pos?: number) -> T | nil,
+    concat: (t: (string | number)[], sep?: string, i?: number, j?: number) -> string,
+    sort: <T>(t: T[], compare?: (a: T, b: T) -> boolean) -> (),
 }
 
 declare os: {

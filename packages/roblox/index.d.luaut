@@ -88,16 +88,18 @@ declare math: {
 }
 
 declare table: {
-    find: (t: unknown[], value: unknown, init?: number) -> number | nil,
+    find: <T>(t: T[], value: T, init?: number) -> number | nil,
     clear: (t: unknown) -> (),
-    clone: (t: unknown) -> unknown,
-    freeze: (t: unknown) -> unknown,
+    clone: <T>(t: T) -> T,
+    freeze: <T>(t: T) -> T,
     isfrozen: (t: unknown) -> boolean,
-    create: (count: number, value?: unknown) -> unknown[],
+    -- `create(n)` with no value fills with nil, and `T` is whatever the
+    -- annotation on the left says.
+    create: <T>(count: number, value?: T) -> T[],
     pack: (...unknown) -> { n: number, [number]: unknown },
-    unpack: (list: unknown[], i?: number, j?: number) -> ...unknown,
-    move: (src: unknown[], a: number, b: number, t: number, dst?: unknown[]) -> unknown[],
-    keys: (t: unknown) -> unknown[],
+    unpack: <T>(list: T[], i?: number, j?: number) -> ...T,
+    move: <T>(src: T[], a: number, b: number, t: number, dst?: T[]) -> T[],
+    keys: <K, V>(t: { [K]: V }) -> K[],
 }
 
 declare coroutine: {
