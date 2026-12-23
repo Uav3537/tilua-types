@@ -1,0 +1,35 @@
+{
+  "name": "@tilua-types/zod",
+  "version": "12.1.0",
+  "description": "z, zod's way of checking a value as the program runs, as a tilua type library: z.object, z.string():min(3), z.infer, parse and safeParse",
+  "license": "ISC",
+  "files": [
+    "index.d.tilua",
+    "lowering.mjs",
+    "runtime",
+    "README.md"
+  ],
+  "tilua": {
+    "types": "index.d.tilua",
+    "lowering": "lowering.mjs"
+  },
+  "peerDependencies": {
+    "@tilua/parser": "^15.0.0"
+  },
+  "keywords": [
+    "tilua",
+    "luau",
+    "zod",
+    "schema",
+    "validation",
+    "types"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Uav3537/tilua-types.git",
+    "directory": "packages/zod"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

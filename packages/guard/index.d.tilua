@@ -1,0 +1,19 @@
+@desc --[[
+    Answers what the check at the top of every client file finds. The check runs
+    without it: only register a handler to answer a detection some other way than
+    the ban.
+]]
+declare guard: {
+    @desc --[[
+        Server: a client's executor ran one of the game's files, or a script fired
+        the guard's remote. A handler is the game's whole answer, called once a
+        player. With none, the player and their alt accounts are banned for good;
+        in Studio the player is kicked instead.
+    ]]
+    @param handler --[[
+        Given the player and the reason, as text. The reason is `a script ran one of
+        the game's files itself, as an executor does`, `one of the game's files ran
+        with an executor's permissions` or `fired the guard's remote`.
+    ]]
+    onDetect: (handler: (player: Player, reason: string) => void) => void,
+}

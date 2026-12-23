@@ -1,0 +1,145 @@
+@desc --A hash, in each form it is read in
+export type crypto.Digest = {
+    @desc --The hash itself, as raw bytes: what to use as a key
+    bytes: string,
+    @desc --In lowercase hex
+    hex: string,
+    @desc --In standard base64, with padding
+    base64: string,
+}
+
+@desc --What AES-GCM encrypted: everything `decrypt` needs but the key and the AAD
+export type crypto.Sealed = {
+    @desc --The IV it was encrypted with. Not secret.
+    iv: string,
+    @desc --As many bytes as the plaintext
+    ciphertext: string,
+    @desc --16 bytes that prove nothing was changed
+    tag: string,
+}
+
+@desc --What `encrypt` takes besides the plaintext
+export type crypto.EncryptOptions = {
+    @desc --12 random bytes when left out. Never encrypt twice with one key and one IV.
+    iv?: string,
+    @desc --Authenticated but not encrypted: `decrypt` must be given the same
+    aad?: string,
+}
+
+@desc --A universalMac key, set up once. `nonce` is 16 bytes; a tag is 16.
+export type crypto.MacContext = {
+    @desc --The tag of `data`. Never tag two things with one nonce.
+    @param nonce --16 bytes, new for each tag: a counter is the usual one
+    @returns --16 bytes
+    tag: (nonce: string, data: string) => string,
+    @desc --Whether `tag` is the tag of `data`. Every byte is compared, whatever the first says.
+    @param nonce --The nonce `data` was tagged with
+    @returns --False too for a tag that is not 16 bytes
+    verify: (nonce: string, data: string, tag: string) => boolean,
+}
+
+@desc --One AES-GCM key, set up once: encrypt and decrypt as aesGcm's, less the key
+export type crypto.GcmContext = {
+    @desc --Encrypts and authenticates `plaintext` under this context's key
+    encrypt: (plaintext: string, options?: crypto.EncryptOptions) => crypto.Sealed,
+    @desc --Opens what `encrypt` sealed under the same key
+    @param aad --What `encrypt` was given as `aad`; leave it out if it had none
+    @returns --[[
+        The plaintext, or nil when the tag does not match: wrong key, wrong AAD, or
+        anything changed
+    ]]
+    decrypt: (sealed: crypto.Sealed, aad?: string) => string | nil,
+}
+
+@desc --[[
+    Hashes, encryption, signatures and random bytes, in plain Lua. Bytes are
+    strings: keys, IVs and tags are raw bytes, and `hex` and `base64` turn them into
+    text and back.
+]]
+export declare crypto: {
+    @desc --The SHA-256 of `data`: 32 bytes
+    sha256: (data: string) => crypto.Digest,
+    @desc --The SHA-512 of `data`: 64 bytes
+    sha512: (data: string) => crypto.Digest,
+    @desc --The HMAC-SHA256 of `data` under `key`: 32 bytes only someone with the key can make
+    @param key --Raw bytes, of any length
+    hmacSha256: (key: string, data: string) => crypto.Digest,
+    @desc --Ed25519 signatures, verified only
+    ed25519: {
+        @desc --[[
+            Whether `signature` (64 bytes) is `publicKey`'s (32 bytes) over
+            `message`, as RFC 8032 checks it. Verifying only: signing needs a
+            secret key, which belongs on a server, not in a script. A signature
+            of the wrong length is false; a key of the wrong length is an error.
+        ]]
+        verify: (publicKey: string, message: string, signature: string) => boolean,
+    },
+    @desc --AES-GCM: encryption that also shows whether anything was changed
+    aesGcm: {
+        @desc --Encrypts and authenticates `plaintext`
+        @param key --16, 24 or 32 bytes: AES-128, -192 or -256
+        encrypt: (key: string, plaintext: string, options?: crypto.EncryptOptions) => crypto.Sealed,
+        @desc --Opens what `encrypt` sealed
+        @param key --The key it was encrypted with
+        @param aad --What `encrypt` was given as `aad`; leave it out if it had none
+        @returns --[[
+            The plaintext, or nil when the tag does not match: wrong key, wrong AAD,
+            or anything changed
+        ]]
+        decrypt: (key: string, sealed: crypto.Sealed, aad?: string) => string | nil,
+        @desc --[[
+            The key's round keys and hash subkey, worked out once for every call
+            after: for many messages under one key
+        ]]
+        @param key --16, 24 or 32 bytes: AES-128, -192 or -256
+        context: (key: string) => crypto.GcmContext,
+    },
+    @desc --[[
+        16 bytes from a 16-byte key: two different strings agree under a random
+        key with a chance of about (length / 3 / 2^26)^4. Fast, and no MAC by
+        itself: keep the result secret, e.g. sealed inside AES-GCM.
+    ]]
+    @param key --16 bytes
+    @returns --16 bytes
+    universalHash: (key: string, data: string) => string,
+    @desc --A fast MAC made from `universalHash`
+    universalMac: {
+        @desc --[[
+            A Wegman-Carter MAC from a 32-byte key (16 for AES-128, 16 for the
+            hash): the universal hash plus AES of a nonce, as Poly1305-AES is
+            made. One AES block a tag whatever the data's length. Authenticates,
+            does not encrypt. Never tag two things with one nonce under one key.
+        ]]
+        @param key --32 bytes
+        context: (key: string) => crypto.MacContext,
+    },
+    @desc --[[
+        Best effort, not a CSPRNG: SHA-256 over the clock, `Random` or
+        `math.random`, and in Roblox a fresh GUID, each time
+    ]]
+    @param length --How many bytes: a whole number, 0 or more
+    randomBytes: (length: number) => string,
+    @desc --[[
+        Random text, every character of the charset equally likely. No more secure
+        than `randomBytes`.
+    ]]
+    @param length --How many characters
+    @param charset --1 to 256 single-byte characters. A-Z, a-z and 0-9 by default.
+    randomString: (length: number, charset?: string) => string,
+    @desc --The SHA-256 of 32 random bytes: a random id, in each form
+    randomHash: () => crypto.Digest,
+    @desc --Bytes as hex and back
+    hex: {
+        @desc --In lowercase, two characters a byte
+        encode: (bytes: string) => string,
+        @desc --The bytes `text` stands for. An error when it is not hex.
+        decode: (text: string) => string,
+    },
+    @desc --Bytes as base64 and back, in the standard alphabet
+    base64: {
+        @desc --With padding
+        encode: (bytes: string) => string,
+        @desc --The bytes `text` stands for. An error when it is not base64.
+        decode: (text: string) => string,
+    },
+}

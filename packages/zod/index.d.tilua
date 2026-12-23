@@ -1,0 +1,264 @@
+@desc --One thing wrong with a value
+export type z.ZodIssue = {
+    @desc --The keys that lead to it, outermost first; empty when it is the value itself
+    path: (string | number)[],
+    @desc --What is wrong, without the path
+    message: string,
+}
+@desc --Everything wrong with a value
+export type z.ZodError = {
+    @desc --[[
+        Each issue on a line of its own, its path first: `tags[2]: Expected string,
+        received number`
+    ]]
+    message: string,
+    @desc --Every issue found, not only the first
+    issues: z.ZodIssue[],
+}
+@desc --What `safeParse` answers. Checking `success` says which of `data` and `error` there is.
+export type z.SafeParseResult<T> = {
+    @desc --Whether the value passed
+    success: true,
+    @desc --What the value parsed to
+    data: T,
+    @desc --Nil: the value passed
+    error: nil,
+} | {
+    @desc --Whether the value passed
+    success: false,
+    @desc --Nil: the value did not pass
+    data: nil,
+    @desc --Everything wrong with the value
+    error: z.ZodError,
+}
+
+@desc --[[
+    Any schema. `_output` is what it parses to: a type only — no schema holds
+    the field as the program runs.
+]]
+export type z.ZodTypeAny = {
+    @desc --A type only: no schema holds the field as the program runs
+    readonly _output: unknown,
+}
+@desc --The type a schema parses to: `type User = z.infer<typeof User>`
+export type z.infer<S extends z.ZodTypeAny> = S["_output"]
+
+@desc --[[
+    A schema that parses to a `T`. Its methods are called with `:`, and each that
+    changes it answers a new schema.
+]]
+export type z.ZodType<T> = {
+    @desc --A type only: no schema holds the field as the program runs
+    readonly _output: T,
+    @desc --[[
+        Checks a value and answers what it parses to, a new value. An error naming
+        every issue when it fails.
+    ]]
+    @param value --Anything: it is what is being checked
+    parse: (self: z.ZodTypeAny, value: unknown) => T,
+    @desc --`parse` without the error: answers whether it passed, with the data or the issues
+    safeParse: (self: z.ZodTypeAny, value: unknown) => z.SafeParseResult<T>,
+    @desc --[[
+        Whether the value passes, narrowing it to `T` when it does. False says only
+        that it failed a check.
+        The value itself is not changed: `default`, `trim` and `transform` apply
+        only to what `parse` answers.
+    ]]
+    is: (self: z.ZodTypeAny, value: unknown) => implies value is T,
+    @desc --Takes nil too, as a key that may be left out
+    optional: (self: z.ZodTypeAny) => z.ZodType<T | nil>,
+    @desc --Takes nil too, and parses `value` in its place
+    @param value --What nil is taken as; it is checked by the schema like any other
+    default: (self: z.ZodTypeAny, value: Exclude<T, nil>) => z.ZodType<Exclude<T, nil>>,
+    @desc --[[
+        Adds a check of your own. It runs once the value is of the right kind, even
+        when an earlier check failed.
+    ]]
+    @param check --True when the value passes
+    @param message --The issue's message, in place of the default one
+    refine: (self: z.ZodTypeAny, check: (value: T) => boolean, message?: string) => z.ZodType<T>,
+    @desc --Changes the value after it passed every check
+    @param transform --Given the parsed value; what it returns is what `parse` answers
+    transform: <U>(self: z.ZodTypeAny, transform: (value: T) => U) => z.ZodType<U>,
+    @desc --An array of these: the same as `z.array(schema)`
+    array: (self: z.ZodTypeAny) => z.ZodArray<T>,
+}
+
+@desc --What `z.string()` answers. Lengths are in bytes, as Lua's `#` counts them.
+export type z.ZodString = z.ZodType<string> & {
+    @desc --At least `length` bytes
+    @param message --The issue's message, in place of the default one
+    min: (self: z.ZodTypeAny, length: number, message?: string) => z.ZodString,
+    @desc --At most `length` bytes
+    @param message --The issue's message, in place of the default one
+    max: (self: z.ZodTypeAny, length: number, message?: string) => z.ZodString,
+    @desc --Exactly `length` bytes
+    @param message --The issue's message, in place of the default one
+    length: (self: z.ZodTypeAny, length: number, message?: string) => z.ZodString,
+    @desc --Not the empty string
+    @param message --The issue's message, in place of the default one
+    nonempty: (self: z.ZodTypeAny, message?: string) => z.ZodString,
+    @desc --Matches a Lua pattern, anywhere in the string
+    @param pattern --[[
+        A Lua pattern, not a regular expression. `^` and `$` hold it to the whole
+        string.
+    ]]
+    @param message --The issue's message, in place of the default one
+    pattern: (self: z.ZodTypeAny, pattern: string, message?: string) => z.ZodString,
+    @desc --Starts with `text`
+    @param message --The issue's message, in place of the default one
+    startsWith: (self: z.ZodTypeAny, text: string, message?: string) => z.ZodString,
+    @desc --Ends with `text`
+    @param message --The issue's message, in place of the default one
+    endsWith: (self: z.ZodTypeAny, text: string, message?: string) => z.ZodString,
+    @desc --Has `text` somewhere in it, taken as it is and not as a pattern
+    @param message --The issue's message, in place of the default one
+    includes: (self: z.ZodTypeAny, text: string, message?: string) => z.ZodString,
+    @desc --Takes the whitespace off both ends. Checks after it see the trimmed string.
+    trim: (self: z.ZodTypeAny) => z.ZodString,
+    @desc --Makes it lowercase. Checks after it see the changed string.
+    lower: (self: z.ZodTypeAny) => z.ZodString,
+    @desc --Makes it uppercase. Checks after it see the changed string.
+    upper: (self: z.ZodTypeAny) => z.ZodString,
+}
+
+@desc --What `z.number()` answers
+export type z.ZodNumber = z.ZodType<number> & {
+    @desc --`value` or more
+    @param message --The issue's message, in place of the default one
+    min: (self: z.ZodTypeAny, value: number, message?: string) => z.ZodNumber,
+    @desc --`value` or less
+    @param message --The issue's message, in place of the default one
+    max: (self: z.ZodTypeAny, value: number, message?: string) => z.ZodNumber,
+    @desc --More than `value`
+    @param message --The issue's message, in place of the default one
+    gt: (self: z.ZodTypeAny, value: number, message?: string) => z.ZodNumber,
+    @desc --Less than `value`
+    @param message --The issue's message, in place of the default one
+    lt: (self: z.ZodTypeAny, value: number, message?: string) => z.ZodNumber,
+    @desc --A whole number, and not infinite
+    @param message --The issue's message, in place of the default one
+    int: (self: z.ZodTypeAny, message?: string) => z.ZodNumber,
+    @desc --More than 0
+    @param message --The issue's message, in place of the default one
+    positive: (self: z.ZodTypeAny, message?: string) => z.ZodNumber,
+    @desc --Less than 0
+    @param message --The issue's message, in place of the default one
+    negative: (self: z.ZodTypeAny, message?: string) => z.ZodNumber,
+    @desc --0 or more
+    @param message --The issue's message, in place of the default one
+    nonnegative: (self: z.ZodTypeAny, message?: string) => z.ZodNumber,
+    @desc --0 or less
+    @param message --The issue's message, in place of the default one
+    nonpositive: (self: z.ZodTypeAny, message?: string) => z.ZodNumber,
+    @desc --[[
+        `value` divides it with nothing left over. The check is exact, so a fraction
+        such as 0.1 can fail by rounding.
+    ]]
+    @param message --The issue's message, in place of the default one
+    multipleOf: (self: z.ZodTypeAny, value: number, message?: string) => z.ZodNumber,
+    @desc --Not infinite
+    @param message --The issue's message, in place of the default one
+    finite: (self: z.ZodTypeAny, message?: string) => z.ZodNumber,
+}
+
+@desc --What `z.array(item)` answers
+export type z.ZodArray<T> = z.ZodType<T[]> & {
+    @desc --At least `length` elements
+    @param message --The issue's message, in place of the default one
+    min: (self: z.ZodTypeAny, length: number, message?: string) => z.ZodArray<T>,
+    @desc --At most `length` elements
+    @param message --The issue's message, in place of the default one
+    max: (self: z.ZodTypeAny, length: number, message?: string) => z.ZodArray<T>,
+    @desc --Exactly `length` elements
+    @param message --The issue's message, in place of the default one
+    length: (self: z.ZodTypeAny, length: number, message?: string) => z.ZodArray<T>,
+    @desc --At least one element
+    @param message --The issue's message, in place of the default one
+    nonempty: (self: z.ZodTypeAny, message?: string) => z.ZodArray<T>,
+}
+
+@desc --[[
+    What an object's shape parses to: each key its schema's value, and a key
+    whose schema allows `nil` one that may be missing.
+]]
+export type z.ZodObjectOutput<S> = {
+    [K in keyof S as nil extends S[K]["_output"] ? never : K]: S[K]["_output"]
+} & {
+    [K in keyof S as nil extends S[K]["_output"] ? K : never]?: S[K]["_output"]
+}
+
+@desc --What `z.object(shape)` answers
+export type z.ZodObject<S> = z.ZodType<z.ZodObjectOutput<S>> & {
+    @desc --The schema of each key: `User.shape.name`
+    shape: S,
+    @desc --Every key may be missing.
+    partial: (self: z.ZodTypeAny) => z.ZodObject<{ [K in keyof S]: z.ZodType<S[K]["_output"] | nil> }>,
+    @desc --The same object with more keys
+    @param shape --The keys to add. One it already has takes the new schema.
+    extend: <E extends { [string]: z.ZodTypeAny }>(self: z.ZodTypeAny, shape: E) => z.ZodObject<Omit<S, keyof E> & E>,
+    @desc --An object of these keys alone
+    pick: <K extends keyof S>(self: z.ZodTypeAny, ...keys: K[]) => z.ZodObject<Pick<S, K>>,
+    @desc --The same object without these keys
+    omit: <K extends keyof S>(self: z.ZodTypeAny, ...keys: K[]) => z.ZodObject<Omit<S, K>>,
+    @desc --A key the shape does not name is an error, rather than left out.
+    strict: (self: z.ZodTypeAny) => z.ZodObject<S>,
+}
+
+@desc --Makes schemas: what a value has to be, checked as the program runs
+export declare z: {
+    @desc --Any string
+    @param message --The issue's message, in place of the default one
+    string: (message?: string) => z.ZodString,
+    @desc --Any number but NaN. Infinity passes: add `finite()` to refuse it.
+    @param message --The issue's message, in place of the default one
+    number: (message?: string) => z.ZodNumber,
+    @desc --True or false
+    @param message --The issue's message, in place of the default one
+    boolean: (message?: string) => z.ZodType<boolean>,
+    @desc --Any value, nil included, typed `any`
+    any: () => z.ZodType<any>,
+    @desc --Any value, nil included, typed `unknown`: narrow it before use
+    unknown: () => z.ZodType<unknown>,
+    @desc --This value alone
+    literal: <const V extends string | number | boolean>(value: V) => z.ZodType<V>,
+    @desc --One of these strings: `z.enum(["easy", "hard"])`
+    enum: <const L extends readonly string[]>(values: L) => z.ZodType<L[number]>,
+    @desc --[[
+        An array whose every element passes `item`. A table with any key besides 1
+        to its length is none.
+    ]]
+    @param item --The schema of each element
+    array: <S extends z.ZodTypeAny>(item: S) => z.ZodArray<S["_output"]>,
+    @desc --An array of a fixed length, with a schema for each place
+    @param items --[[
+        The schema of each element, in order. More elements than these fail; a
+        missing one is nil.
+    ]]
+    tuple: <const L extends readonly z.ZodTypeAny[]>(items: L) => z.ZodType<{ -readonly [K in keyof L]: L[K]["_output"] }>,
+    @desc --[[
+        A table with these keys. `parse` leaves out keys the shape does not name;
+        `strict()` makes them an error.
+    ]]
+    @param shape --The schema of each key. One that allows nil may be left out.
+    object: <S extends { [string]: z.ZodTypeAny }>(shape: S) => z.ZodObject<S>,
+    @desc --A table of any number of keys, every one of one kind
+    @param key --The schema of each key
+    @param value --The schema of each value
+    record: <K extends z.ZodTypeAny, V extends z.ZodTypeAny>(key: K, value: V) => z.ZodType<{ [P in K["_output"]]: V["_output"] }>,
+    @desc --[[
+        A value that passes any of these schemas. When none takes it, the issues are
+        those of the option it was most likely meant to be.
+    ]]
+    @param options --Tried in order: the first that passes is what it parses to
+    union: <const L extends readonly z.ZodTypeAny[]>(options: L) => z.ZodType<L[number]["_output"]>,
+    @desc --Takes nil too: the same as `schema:optional()`
+    optional: <S extends z.ZodTypeAny>(schema: S) => z.ZodType<S["_output"] | nil>,
+    @desc --[[
+        A check of the program's own: `z.custom<Part>(v => typeof v == "Instance")`.
+        The value is answered as it is.
+    ]]
+    @param check --True when the value passes. Nothing else checks that it is a `T`.
+    @param message --The issue's message, in place of the default one
+    custom: <T>(check: (value: unknown) => boolean, message?: string) => z.ZodType<T>,
+}

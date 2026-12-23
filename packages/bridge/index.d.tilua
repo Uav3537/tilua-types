@@ -1,0 +1,163 @@
+@desc --[[
+    A handler's own limits, on top of the bridge's. Past either, a message is
+    dropped before its arguments are checked. 0 or missing for no limit.
+]]
+export type bridge.HandlerOptions = {
+    @desc --Messages of this name a sender may have this handler run a second
+    rateLimit?: number,
+    @desc --The largest message, in bytes of its arguments as the bridge encodes them
+    maxPacket?: number,
+}
+
+@desc --onServer's and onInvoke's: a handler's limits, and whether it takes plain ones
+export type bridge.ServerHandlerOptions = {
+    @desc --Messages of this name a player may have this handler run a second
+    rateLimit?: number,
+    @desc --The largest message, in bytes of its arguments as the bridge encodes them
+    maxPacket?: number,
+    @desc --[[
+        Also take messages a client sent plain: untagged, so neither their
+        arguments nor where they came from are checked, and nothing waits for this
+        handler to be registered. Off by default: a plain message reaches only a
+        handler that takes them, and any other drops it.
+    ]]
+    allowPlain?: boolean,
+    @desc --[[
+        The files this handler takes the name from, each a path in the game
+        ("ReplicatedStorage/Shared/Shop", or "StarterGui/Hud.client" to name the
+        script and not a module of its name) or the script itself. A tagged message
+        from any other file that calls bridge is a breach. Only files that call
+        bridge can be named, and not with allowPlain: a plain one says not where it
+        came from.
+    ]]
+    allowFrom?: (string | Instance)[],
+}
+
+@desc --A client's send, in place of its name
+export type bridge.SendOptions = {
+    @desc --The name the server's handler is registered under
+    name: string,
+    @desc --[[
+        Untagged: no header, no MACs, none of the checks on the server — only
+        copied, as ever, and sent as a remote's own arguments. Cheaper on both
+        sides; only a handler with allowPlain gets it. Not counted by bridgeMaxPacket.
+    ]]
+    plain?: boolean,
+}
+
+@desc --A client's invoke, in place of its name
+export type bridge.InvokeOptions = {
+    @desc --The name the server's `onInvoke` handler is registered under
+    name: string,
+    @desc --The request untagged, as a send's: only an onInvoke with allowPlain answers it
+    plain?: boolean,
+    @desc --[[
+        The answer sealed with AES-GCM under this player's key, as a server's
+        encrypted send is
+    ]]
+    encrypt?: boolean,
+}
+
+@desc --A server's send, in place of its name
+export type bridge.ServerSendOptions = {
+    @desc --The name the client's handler is registered under
+    name: string,
+    @desc --[[
+        Sealed with AES-GCM under each player's own key: the name and every value
+        that is bytes (numbers, strings, buffers, tables of them) inside; Instances
+        and Roblox's types go beside, as a remote's own arguments. sendAll then
+        costs one remote call and one encryption a player.
+    ]]
+    encrypt?: boolean,
+}
+
+@desc --[[
+    Client and server talking through the game's own bridge module. It is only ever
+    called: kept in a variable, exported or passed along, it does not build.
+]]
+export declare bridge: {
+    @desc --Client: to the server's handler of that name
+    @param name --[[
+        The name the server's handler is registered under, or a table of it and how
+        to send
+    ]]
+    @param args --What the handler is given, copied as a RemoteEvent copies its arguments
+    send: (name: string | bridge.SendOptions, ...args: any[]) => void,
+    @desc --[[
+        Client: the server's onInvoke handler of that name, waited for: every
+        value it returns, as a RemoteFunction gives them. An error when there is
+        no answer — no handler within ten seconds, over its limits, arguments not
+        what the request was tagged as, or the handler failed.
+    ]]
+    @param name --[[
+        The name the server's handler is registered under, or a table of it and how
+        to send
+    ]]
+    @param args --What the handler is given, copied as a RemoteEvent copies its arguments
+    @returns --[[
+        What the handler returned. Several values are read as `const [a, b] =
+        bridge.invoke(...)`.
+    ]]
+    invoke: (name: string | bridge.InvokeOptions, ...args: any[]) => any,
+    @desc --[[
+        Client: what the server sends by that name. Every handler of a name runs;
+        what comes before the first waits for it.
+    ]]
+    @param name --The name the server sends by
+    @param handler --Given what was sent. Parameter types are not checked as the game runs.
+    @param options --This handler's own limits
+    onClient: (name: string, handler: (...args: any[]) => void, options?: bridge.HandlerOptions) => void,
+    @desc --[[
+        Server: what a client sends by that name, with the player first. Every
+        handler of a name runs; what comes before the first waits for it.
+    ]]
+    @param name --The name the client sends by
+    @param handler --[[
+        Given the player, then what was sent. Parameter types are not checked as the
+        game runs: check what a client sent.
+    ]]
+    @param options --[[
+        This handler's own limits, whether it takes plain messages, and which files
+        may send to it
+    ]]
+    onServer: (name: string, handler: (player: Player, ...args: any[]) => void, options?: bridge.ServerHandlerOptions) => void,
+    @desc --[[
+        Server: what answers a client's bridge.invoke of that name, with the player
+        first; what it returns goes back. One handler a name.
+    ]]
+    @param name --The name the client invokes
+    @param handler --[[
+        Given the player, then what was sent; may yield. Parameter types are not
+        checked as the game runs: check what a client sent.
+    ]]
+    @param options --[[
+        This handler's own limits, whether it takes plain requests, and which files
+        may send to it
+    ]]
+    onInvoke: (name: string, handler: (player: Player, ...args: any[]) => any, options?: bridge.ServerHandlerOptions) => void,
+    @desc --Server: to one client
+    @param player --The client it goes to
+    @param name --[[
+        The name the client's handler is registered under, or a table of it and how
+        to send
+    ]]
+    @param args --What the handler is given, copied as a RemoteEvent copies its arguments
+    sendTo: (player: Player, name: string | bridge.ServerSendOptions, ...args: any[]) => void,
+    @desc --Server: to every client
+    @param name --[[
+        The name the client's handler is registered under, or a table of it and how
+        to send
+    ]]
+    @param args --What the handler is given, copied as a RemoteEvent copies its arguments
+    sendAll: (name: string | bridge.ServerSendOptions, ...args: any[]) => void,
+    @desc --[[
+        Server: a client used a token it did not earn, sent a packet the bridge
+        did not tag, sent one twice or over bridgeMaxPacket, sent Instances beside
+        a packet that are not what it says, asked for its key
+        twice, touched a decoy, or replayed a honeypot. A handler is the game's
+        whole answer. With none, the player and their alt accounts are banned for
+        good; in Studio the player is kicked instead.
+    ]]
+    @param handler --Given the player and what they did, as text
+    onBreach: (handler: (player: Player, reason: string) => void) => void,
+}

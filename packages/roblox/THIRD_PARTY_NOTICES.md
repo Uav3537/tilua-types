@@ -1,9 +1,9 @@
 # Third-party notices
 
-`index.d.luaut` is generated from the Roblox definitions in
+`index.d.tilua` is generated from the Roblox definitions in
 [luau-lsp](https://github.com/JohnnyMorganz/luau-lsp)
-(`scripts/globalTypes.d.luau`), converted to luaut syntax by
-`scripts/generate-roblox.mjs` in the luaut-types repository.
+(`scripts/globalTypes.d.luau`), converted to tilua syntax by
+`scripts/generate-roblox.mjs` in the tilua-types repository.
 
 ## luau-lsp
 
@@ -28,3 +28,14 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+## Roblox Creator Documentation
+
+The text of the `@desc`, `@param`, `@returns` and `@deprecated` tags in `index.d.tilua` is from
+the [Roblox Creator Documentation](https://github.com/Roblox/creator-docs),
+Copyright Roblox Corporation, licensed under
+[Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/).
+It is read from the `api-docs` of
+[Roblox-Client-Tracker](https://github.com/MaximumADHD/Roblox-Client-Tracker)
+and was changed: its HTML is converted to Markdown, and it is matched to the
+declarations here by name.

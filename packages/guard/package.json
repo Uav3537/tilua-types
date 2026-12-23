@@ -1,0 +1,51 @@
+{
+  "name": "@tilua-types/guard",
+  "version": "2.1.1",
+  "description": "guard: a check at the top of every Roblox file a client loads, that reports and kicks a client whose executor ran the game's own code, and bans it on the server",
+  "license": "ISC",
+  "type": "module",
+  "files": [
+    "index.d.tilua",
+    "lowering.mjs",
+    "runtime",
+    "README.md"
+  ],
+  "tilua": {
+    "types": "index.d.tilua",
+    "lowering": "lowering.mjs",
+    "options": {
+      "guardRemote": {
+        "type": "string",
+        "default": "Remote",
+        "description": "The name of the RemoteEvent the server puts in ReplicatedStorage for the check to fire. Like any game's, and used by nothing else."
+      },
+      "guardObfuscate": {
+        "type": "boolean",
+        "default": true,
+        "description": "Obfuscate the check at the top of each file and the guard module. Off only to read them while debugging; never ship that."
+      }
+    }
+  },
+  "dependencies": {
+    "@tilua-types/roblox": "^14.1.1",
+    "luau-obfuscator": "^1.2.0"
+  },
+  "peerDependencies": {
+    "@tilua/parser": "^15.0.0"
+  },
+  "keywords": [
+    "tilua",
+    "luau",
+    "roblox",
+    "anti-exploit",
+    "types"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Uav3537/tilua-types.git",
+    "directory": "packages/guard"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

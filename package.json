@@ -1,17 +1,18 @@
 {
-  "name": "luaut-types",
+  "name": "tilua-types",
   "private": true,
-  "description": "Type libraries for luaut, published as @luaut/*",
+  "description": "Type libraries for tilua, published as @tilua-types/*",
   "workspaces": [
     "packages/*"
   ],
   "license": "ISC",
   "scripts": {
     "test": "node scripts/test.mjs",
-    "generate:roblox": "node scripts/generate-roblox.mjs"
+    "generate:roblox": "node scripts/generate-roblox.mjs",
+    "check:luau": "node scripts/check-luau.mjs"
   },
   "devDependencies": {
-    "luaut-build": "^2.0.0",
-    "luaut-parser": "^5.0.0"
+    "@tilua/compiler": "^15.0.0",
+    "@tilua/parser": "^15.0.0"
   }
 }

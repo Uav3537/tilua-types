@@ -1,0 +1,1115 @@
+@desc --Any function at all
+type AnyFunction = (...args: unknown[]) => unknown
+
+@desc --The function `env.filtergc` looks for.
+type FunctionFilter = {
+    @desc --The name it was declared with
+    Name?: string,
+    @desc --Leave out the executor's own functions. True by default.
+    IgnoreExecutor?: boolean,
+    @desc --Its bytecode's hash, as `closure.hash` gives it
+    Hash?: string,
+    @desc --Constants it must have, all of them
+    Constants?: unknown[],
+    @desc --Upvalues it must have, all of them
+    Upvalues?: unknown[],
+    @desc --Not among the options sUNC documents: an executor may not take it
+    Proto?: number,
+}
+
+@desc --The table `env.filtergc` looks for.
+type TableFilter = {
+    @desc --Keys it must have, all of them
+    Keys?: unknown[],
+    @desc --Values it must have, all of them
+    Values?: unknown[],
+    @desc --Keys it must have with these values, all of them
+    KeyValuePairs?: { [unknown]: unknown },
+    @desc --The metatable it must have: that very table, not one like it
+    Metatable?: { [unknown]: unknown },
+}
+
+@desc --The environments scripts run in, and what the garbage collector holds
+declare env: {
+    @desc --The executor's own global table — shared by every script it runs.
+    getgenv?: () => { [string]: unknown },
+    @desc --The game's global environment: the `_G` LocalScripts and ModuleScripts see.
+    getrenv?: () => { [string]: unknown },
+    @desc --The Luau registry.
+    getreg?: () => { [unknown]: unknown },
+    @desc --[[
+        Everything the garbage collector is holding. Tables are left out unless
+        `includeTables` is true.
+    ]]
+    getgc?: (includeTables?: boolean) => (AnyFunction | { [unknown]: unknown })[],
+    @desc --[[
+        `filtergc` is `getgc` with the search done for you. The filter says what to
+        look for, and `returnOne` asks for the first match instead of every match.
+    ]]
+    filtergc?: ((kind: "function", filter: FunctionFilter, returnOne: true) => AnyFunction | nil)
+        & ((kind: "function", filter: FunctionFilter, returnOne?: false) => AnyFunction[])
+        & ((kind: "table", filter: TableFilter, returnOne: true) => { [unknown]: unknown } | nil)
+        & ((kind: "table", filter: TableFilter, returnOne?: false) => { [unknown]: unknown }[]),
+    @desc --[[
+        A table of this project's, shared by every script of it the executor
+        runs, for whatever they keep between them. It is kept in the first of
+        `getgenv()`, `shared` and `_G` there is, under a name made from the
+        project's secret and this machine's `executor.fingerprint()`, so no
+        other script can look it up by name. The library's own, not the
+        executor's: always there.
+    ]]
+    getmain: () => { [string]: unknown },
+}
+
+@desc --Functions: hooking them, copying them, and telling whose they are
+declare closure: {
+    @desc --[[
+        Replace what `func` does with `hook`, and give back a callable copy of
+        the original. The hook keeps the original's type, so a hooked function
+        is still called the way it was. (`hookfunction`, `replaceclosure`)
+    ]]
+    @param func --The function to replace, wherever it is called from
+    @param hook --What runs in its place
+    @returns --The original, to call from the hook
+    hook?: <T>(func: T, hook: AnyFunction) => T,
+    @desc --[[
+        Undo every hook on a function, back to the one it started as. Errors if
+        the function was never hooked. (`restorefunction`)
+    ]]
+    restore?: (func: AnyFunction) => void,
+    @desc --[[
+        A copy of `func` that is a distinct function with the same behaviour.
+        (`clonefunction`)
+    ]]
+    clone?: <T>(func: T) => T,
+    @desc --[[
+        Wrap a Luau function so it looks and behaves like a C closure.
+        (`newcclosure`)
+    ]]
+    newcclosure?: <T>(func: T) => T,
+    @desc --Is the function written in C, as the engine's are? (`iscclosure`)
+    iscclosure?: (func: AnyFunction) => boolean,
+    @desc --Is the function written in Luau? (`islclosure`)
+    islclosure?: (func: AnyFunction) => boolean,
+    @desc --[[
+        Was the function made by the executor, rather than the game?
+        (`isexecutorclosure`, `isourclosure`, `checkclosure`)
+    ]]
+    isexecutorclosure?: (func: AnyFunction) => boolean,
+    @desc --[[
+        Was the caller of the current function the executor, rather than the
+        game? (`checkcaller`)
+    ]]
+    checkcaller?: () => boolean,
+    @desc --[[
+        A hash of a function's bytecode: two functions that do the same thing
+        have the same hash, which is how a hook finds its target across
+        updates. (`getfunctionhash`)
+    ]]
+    hash?: (func: AnyFunction) => string,
+    @desc --[[
+        A function's own bytecode, as `scripts.bytecode` gives a script's.
+        (`getfunctionbytecode`)
+    ]]
+    bytecode?: (func: AnyFunction) => string,
+}
+
+@desc --Metatables, the locked ones included
+declare metatable: {
+    @desc --An object's metatable, even when `__metatable` hides it. (`getrawmetatable`)
+    getraw?: <T>(object: T) => { [unknown]: unknown } | nil,
+    @desc --Sets an object's metatable, even when `__metatable` locks it. (`setrawmetatable`)
+    setraw?: <T>(object: T, metatable: { [unknown]: unknown } | nil) => T,
+    @desc --Is the table frozen? (`isreadonly`)
+    isreadonly?: (object: unknown) => boolean,
+    @desc --Freezes a table, or thaws a frozen one so it can be written to. (`setreadonly`)
+    setreadonly?: (object: unknown, readonly: boolean) => void,
+    @desc --[[
+        Replace one metamethod of `object`'s metatable, returning the original.
+        (`hookmetamethod`)
+    ]]
+    @param method --The metamethod's name: `__index`, `__namecall`, ...
+    @param hook --Given what the metamethod is, the object first
+    @returns --The original metamethod, to call from the hook
+    hook?: <T>(object: T, method: string, hook: AnyFunction) => AnyFunction,
+    @desc --[[
+        Inside a `__namecall` hook: which method was called.
+        (`getnamecallmethod`)
+    ]]
+    getnamecallmethod?: () => string,
+}
+
+@desc --The game's scripts and what is compiled into them
+declare scripts: {
+    @desc --[[
+        The game's script the current thread belongs to, or nil for the executor's
+        own. (`getcallingscript`)
+    ]]
+    calling?: () => BaseScript | nil,
+    @desc --Every script of the game, Roblox's own left out. (`getscripts`)
+    all?: () => (LocalScript | ModuleScript)[],
+    @desc --The game's scripts that are running now. (`getrunningscripts`)
+    running?: () => (LocalScript | ModuleScript)[],
+    @desc --The ModuleScripts that have been required. (`getloadedmodules`)
+    @param excludeCore --Leave out Roblox's own
+    loadedmodules?: (excludeCore?: boolean) => ModuleScript[],
+    @desc --The script a thread belongs to, or nil for none. (`getscriptfromthread`)
+    fromthread?: (thread: thread) => BaseScript | nil,
+    @desc --A script's globals, the way the script itself sees them. (`getsenv`)
+    env?: (script: LocalScript | ModuleScript) => { [string]: unknown },
+    @desc --A script's compiled Luau bytecode. (`getscriptbytecode`, `dumpstring`)
+    bytecode?: (script: LocalScript | ModuleScript) => string,
+    @desc --[[
+        A script's whole body as a new function: calling it runs the script again.
+        (`getscriptclosure`, `getscriptfunction`)
+    ]]
+    closure?: (script: LocalScript | ModuleScript) => AnyFunction,
+    @desc --[[
+        A hash of a script's bytecode, SHA-384 in hex: it changes when the script
+        does. (`getscripthash`)
+    ]]
+    hash?: (script: LocalScript | ModuleScript) => string,
+    @desc --[[
+        A script's bytecode turned back into Luau source. What comes back is
+        the decompiler's reading of it — names of locals are gone — and on
+        failure it is a comment saying so rather than an error. (`decompile`)
+    ]]
+    decompile?: (script: LocalScript | ModuleScript | AnyFunction) => string,
+}
+
+@desc --The current thread's permission level, which says what of the engine it may reach
+declare identity: {
+    @desc --The current thread's level. (`getthreadidentity`, `getidentity`, `getthreadcontext`)
+    get?: () => number,
+    @desc --[[
+        Changes the current thread's level. (`setthreadidentity`, `setidentity`,
+        `setthreadcontext`)
+    ]]
+    @param identity --2 is what the game's own scripts run at; a higher one may reach more
+    set?: (identity: number) => void,
+}
+
+@desc --Instances, with what the engine hides of them
+declare instance: {
+    @desc --[[
+        A reference to the same instance that the game's own code cannot
+        recognise as yours — what keeps a detection hook from seeing the
+        instance you hold. (`cloneref`)
+    ]]
+    cloneref?: <T>(object: T) => T,
+    @desc --Two references, one instance? (`compareinstances`)
+    compare?: (a: Instance, b: Instance) => boolean,
+    @desc --Every instance in the data model. (`getinstances`)
+    all?: () => Instance[],
+    @desc --Every instance parented to nil. (`getnilinstances`)
+    nilparented?: () => Instance[],
+    @desc --[[
+        A hidden container for the executor's own UI, which the game cannot
+        see. (`gethui`)
+    ]]
+    gethui?: () => Folder,
+    @desc --[[
+        The value of a property the engine hides from scripts — an
+        `Instance.Archivable`-style flag, or anything marked not scriptable — and
+        whether it was hidden. (`gethiddenproperty`)
+    ]]
+    @returns --`hidden` is whether the engine hides it
+    gethidden?: (object: Instance, property: string) => { value: unknown, hidden: boolean },
+    @desc --Sets a property the engine hides from scripts. (`sethiddenproperty`)
+    @returns --True when the property was hidden, false when it was not; it is set either way
+    sethidden?: (object: Instance, property: string, value: unknown) => boolean,
+    @desc --Is the property one scripts may use? (`isscriptable`)
+    isscriptable?: (object: Instance, property: string) => boolean,
+    @desc --Lets scripts use a property, or hides it from them. (`setscriptable`)
+    setscriptable?: (object: Instance, property: string, scriptable: boolean) => boolean,
+    @desc --[[
+        The function assigned to a callback property (`OnServerInvoke`, ...).
+        (`getcallbackvalue`)
+    ]]
+    getcallback?: (object: Instance, property: string) => AnyFunction | nil,
+    @desc --Sets off a ClickDetector as if the player had clicked it. (`fireclickdetector`)
+    @param distance --How far away the click seems to come from, in studs
+    @param event --[[
+        The event to fire: `MouseClick` by default, or `RightMouseClick`,
+        `MouseHoverEnter`, `MouseHoverLeave`
+    ]]
+    fireclickdetector?: (object: ClickDetector, distance?: number, event?: string) => void,
+    @desc --Sets off a ProximityPrompt as if the player had held its key. (`fireproximityprompt`)
+    fireproximityprompt?: (prompt: ProximityPrompt) => void,
+    @desc --[[
+        Makes the engine take two parts for touching, or for no longer touching.
+        (`firetouchinterest`)
+    ]]
+    @param toggle --True (or 0) to begin the touch, false (or 1) to end it
+    firetouch?: (part: BasePart, other: BasePart, toggle: boolean | number) => void,
+    @desc --`game:GetObjects`, which a script may not call itself. (`getobjects`)
+    @param assetId --As a content id: `rbxassetid://1234`
+    getobjects?: (assetId: string) => Instance[],
+    @desc --Does this client simulate the part's physics? (`isnetworkowner`)
+    isnetworkowner?: (part: BasePart) => boolean,
+    @desc --[[
+        Write the place, or one instance and what is under it, to a file in the
+        workspace folder. The options are the executor's own (`mode`,
+        `noscripts`, `FilePath`, ...), so they are left open. (`saveinstance`)
+    ]]
+    save?: (target?: Instance | { [string]: unknown }, options?: { [string]: unknown }) => void,
+}
+
+@desc --[[
+    The executor's cache of instance references: what makes two references to one
+    instance the same value
+]]
+declare cache: {
+    @desc --Forget an instance, so the next reference to it is a new one.
+    invalidate?: (object: Instance) => void,
+    @desc --Point every future reference to `object` at `newObject` instead.
+    replace?: (object: Instance, newObject: Instance) => void,
+    @desc --Is there a reference to the instance in the cache? (`cache.iscached`)
+    iscached?: (object: Instance) => boolean,
+}
+
+@desc --[[
+    One connection of a signal. `Function` and `Thread` are nil for connections
+    the engine made itself.
+]]
+type Connection = {
+    @desc --What is called when the signal fires. Nil when another state or the engine made it.
+    Function: AnyFunction | nil,
+    @desc --The thread that made the connection. Nil when another state or the engine made it.
+    Thread: thread | nil,
+    @desc --Whether it is called when the signal fires
+    Enabled: boolean,
+    @desc --Whether another Luau state made it, such as a CoreScript's
+    ForeignState: boolean,
+    @desc --Whether Luau made it, rather than the engine
+    LuaConnection: boolean,
+    @desc --Calls this connection alone, now
+    Fire: (self: Connection, ...args: unknown[]) => void,
+    @desc --Calls this connection alone, deferred as `task.defer` would
+    Defer: (self: Connection, ...args: unknown[]) => void,
+    @desc --Disconnects it for good
+    Disconnect: (self: Connection) => void,
+    @desc --Stops it being called, until `Enable`
+    Disable: (self: Connection) => void,
+    @desc --Lets it be called again after `Disable`
+    Enable: (self: Connection) => void,
+}
+
+@desc --[[
+    Any signal at all. Written as the shape every signal has rather than as
+    `RBXScriptSignal<T>`, because a signal's type carries the arguments of its
+    own event, as a tuple, and these functions do not care which event it is.
+]]
+type AnySignal = {
+    @desc --Calls `callback` each time the signal fires
+    Connect: (self: unknown, callback: (...args: unknown[]) => void) => RBXScriptConnection,
+}
+
+@desc --The engine's signals: who is connected, and firing them
+declare signal: {
+    @desc --Every connection of a signal, the game's included. (`getconnections`)
+    connections?: (signal: AnySignal) => Connection[],
+    @desc --Run every Luau connection of a signal now. (`firesignal`)
+    @param args --What each connection is called with
+    fire?: (signal: AnySignal, ...args: unknown[]) => void,
+    @desc --[[
+        Send a signal to the server, for the signals that replicate.
+        (`replicatesignal`)
+    ]]
+    @param args --The event's own arguments, which must be of the types it has
+    replicate?: (signal: AnySignal, ...args: unknown[]) => void,
+}
+
+@desc --Files in the executor's workspace folder. Every path is relative to it.
+declare fs: {
+    @desc --A file's whole contents. (`readfile`)
+    read?: (path: string) => string,
+    @desc --Writes a file, replacing the one there is. (`writefile`)
+    write?: (path: string, data: string) => void,
+    @desc --Adds to the end of a file. (`appendfile`)
+    append?: (path: string, data: string) => void,
+    @desc --Deletes a file. (`delfile`)
+    delete?: (path: string) => void,
+    @desc --Is there a file at that path? (`isfile`)
+    isfile?: (path: string) => boolean,
+    @desc --The paths of the files and folders in a folder. (`listfiles`)
+    list?: (path: string) => string[],
+    @desc --Makes a folder. (`makefolder`)
+    makefolder?: (path: string) => void,
+    @desc --Deletes a folder and what is in it. (`delfolder`)
+    deletefolder?: (path: string) => void,
+    @desc --Is there a folder at that path? (`isfolder`)
+    isfolder?: (path: string) => boolean,
+    @desc --Run a file. (`dofile`)
+    dofile?: (path: string) => void,
+    @desc --[[
+        Compile a file without running it, as `loadstring` does a string.
+        (`loadfile`)
+    ]]
+    @param chunkname --What errors call the code
+    @returns --As `loadstring`: `data` is the function, `error` why it does not compile
+    loadfile?: (path: string, chunkname?: string) => PcallResult<AnyFunction, string>,
+    @desc --[[
+        A `rbxasset://` id for a file on disk, usable wherever the engine takes
+        a content id (images, sounds, meshes). (`getcustomasset`)
+    ]]
+    @param noCache --Make the id anew, for a file that has changed
+    getcustomasset?: (path: string, noCache?: boolean) => string,
+}
+
+@desc --What a request asks the server to do
+type HttpMethod = "GET" | "POST" | "PATCH" | "PUT" | "DELETE" | "HEAD" | "OPTIONS"
+
+@desc --A request as the executor's own `request` takes it
+type HttpRequest = {
+    @desc --With `http://` or `https://`, and its query
+    Url: string,
+    @desc --`GET` by default
+    Method?: HttpMethod,
+    @desc --Sent as it is. A GET has none.
+    Body?: string,
+    @desc --By name. Not for cookies: use `Cookies`.
+    Headers?: { [string]: string },
+    @desc --By name
+    Cookies?: { [string]: string },
+}
+
+@desc --What the executor's own `request` answers
+type HttpResponse = {
+    @desc --The body, as raw bytes
+    Body: string,
+    @desc --The HTTP status: 200, 404, ...
+    StatusCode: number,
+    @desc --The status in words: `OK`, `Not Found`, ...
+    StatusMessage: string,
+    @desc --Whether the status says it succeeded
+    Success: boolean,
+    @desc --By name, in whatever case the executor gives them
+    Headers: { [string]: string },
+}
+
+@desc --[[
+    What a body can hold that a Luau table cannot: a key whose value is nil.
+    Each stands in for one in a body built by `http.request(types => ...)`, and
+    is written as what it says as the request goes out.
+]]
+type HttpPlaceholder = {
+    @desc --A type only, to tell a placeholder from any other table
+    readonly __httpPlaceholder: true,
+}
+@desc --The placeholders a body's builder is given.
+type HttpTypes = {
+    @desc --JSON's `null`: the key is sent, with no value.
+    readonly null: HttpPlaceholder,
+    @desc --[[
+        Not sent at all, as JavaScript's `undefined`: left out of an object,
+        and `null` in an array, where leaving it out would move the rest.
+    ]]
+    readonly undefined: HttpPlaceholder,
+}
+
+@desc --[[
+    A request built by a function. `Body` may be the value itself, sent as JSON
+    — `[]` an array and `{}` an object, as `HttpService:JSONEncode` writes them
+    under tilua, and with `Content-Type: application/json` unless the headers
+    say otherwise — or a string, sent as it is.
+]]
+type HttpBuiltRequest = {
+    @desc --With `http://` or `https://`, and its query
+    Url: string,
+    @desc --`GET` by default
+    Method?: HttpMethod,
+    @desc --A string is sent as it is, a table as JSON
+    Body?: string | { [string]: unknown } | unknown[],
+    @desc --By name. Not for cookies: use `Cookies`.
+    Headers?: { [string]: string },
+    @desc --By name
+    Cookies?: { [string]: string },
+}
+
+@desc --[[
+    How a builder's GET uses the cache, as fetch's `cache` option:
+
+      - `"default"`: what is kept while it is fresh; once stale, asked again
+        with `If-None-Match` / `If-Modified-Since`, and a 304 answered from
+        what was kept;
+      - `"no-store"`: the cache is neither read nor written;
+      - `"reload"`: always asked anew, and what comes back is kept;
+      - `"no-cache"`: what is kept is always checked with the server first;
+      - `"force-cache"`: what is kept, stale or not, and asked only without;
+      - `"only-if-cached"`: what is kept, stale or not, and never asked: a 504
+        without.
+]]
+type HttpCacheMode = "default" | "no-store" | "reload" | "no-cache" | "force-cache" | "only-if-cached"
+
+@desc --What a query parameter can be. A number and a boolean are written as text.
+type HttpQueryValue = string | number | boolean
+
+@desc --What a builder's request answers.
+type HttpResult = {
+    @desc --The URL asked, its query included.
+    readonly url: string,
+    @desc --The HTTP status: 200, 404, ... 504 when `"only-if-cached"` found nothing.
+    readonly status: number,
+    @desc --The status in words: `OK`, `Not Found`, ...
+    readonly statusText: string,
+    @desc --A status from 200 to 299.
+    readonly ok: boolean,
+    @desc --By name in lower case: `headers["content-type"]`.
+    readonly headers: { [string]: string },
+    @desc --The body, as raw bytes
+    readonly body: string,
+    @desc --[[
+        Answered from the cache, or by a 304 that said what was kept is still
+        good.
+    ]]
+    readonly fromCache: boolean,
+    @desc --[[
+        The body read as JSON, `[]` an array and `{}` an object. Errors when it
+        is not JSON.
+    ]]
+    json: (self: HttpResult) => unknown,
+}
+
+@desc --[[
+    A request being built. Every method answers a new builder and leaves this
+    one as it was, so a builder with a base URL and headers can be kept and
+    built on:
+
+        const api = http.to("https://api.example.com"):header("Authorization", token)
+        const users = api:path("/users"):query({ page: 1 }):get()
+        const made = api:path("/users"):json({ name: "x" }):post()
+]]
+type HttpBuilder = {
+    @desc --[[
+        The URL with `path` added after a `/`: `to("https://a/v1"):path("users")`
+        asks `https://a/v1/users`.
+    ]]
+    path: (self: HttpBuilder, path: string) => HttpBuilder,
+    @desc --[[
+        Query parameters added, encoded. A table's go in the order of their
+        names, so the same table is always the same URL, and one cache entry.
+    ]]
+    query: ((self: HttpBuilder, name: string, value: HttpQueryValue) => HttpBuilder)
+        & ((self: HttpBuilder, params: { [string]: HttpQueryValue }) => HttpBuilder),
+    @desc --A header set, whatever case it was set in before; nil takes it away.
+    header: (self: HttpBuilder, name: string, value: string | nil) => HttpBuilder,
+    @desc --Several headers set at once, as `header` sets one; those not named stay
+    headers: (self: HttpBuilder, headers: { [string]: string }) => HttpBuilder,
+    @desc --A cookie to send. One of the same name is replaced.
+    cookie: (self: HttpBuilder, name: string, value: string) => HttpBuilder,
+    @desc --The method `send` uses. `GET` by default.
+    method: (self: HttpBuilder, method: HttpMethod) => HttpBuilder,
+    @desc --A body sent as it is, and its `Content-Type` when given.
+    @param contentType --The `Content-Type`. Left as it was when not given.
+    body: (self: HttpBuilder, body: string, contentType?: string) => HttpBuilder,
+    @desc --[[
+        A body sent as JSON, with `Content-Type: application/json` unless one
+        was set. Given a function, it is called with the placeholders
+        `http.request(types => ...)` has, for a key whose value is nil.
+    ]]
+    json: ((self: HttpBuilder, value: { [string]: unknown } | unknown[]) => HttpBuilder)
+        & ((self: HttpBuilder, build: (types: HttpTypes) => { [string]: unknown } | unknown[]) => HttpBuilder),
+    @desc --How a GET uses the cache. `"default"` by default.
+    cache: (self: HttpBuilder, mode: HttpCacheMode) => HttpBuilder,
+    @desc --The request as the executor's `request` takes it, without sending it.
+    build: (self: HttpBuilder) => HttpRequest,
+    @desc --[[
+        Sends it with the method it has: GET unless `method` said otherwise. Yields
+        until the response arrives, or the cache answers.
+    ]]
+    send: (self: HttpBuilder) => HttpResult,
+    @desc --[[
+        Sends it as a GET, whatever `method` said. Yields until the response
+        arrives, or the cache answers.
+    ]]
+    get: (self: HttpBuilder) => HttpResult,
+    @desc --Sends it as a POST, whatever `method` said. Yields until the response arrives.
+    post: (self: HttpBuilder) => HttpResult,
+    @desc --Sends it as a PUT, whatever `method` said. Yields until the response arrives.
+    put: (self: HttpBuilder) => HttpResult,
+    @desc --Sends it as a PATCH, whatever `method` said. Yields until the response arrives.
+    patch: (self: HttpBuilder) => HttpResult,
+    @desc --Sends it as a DELETE, whatever `method` said. Yields until the response arrives.
+    delete: (self: HttpBuilder) => HttpResult,
+    @desc --Sends it as a HEAD, whatever `method` said. Yields until the response arrives.
+    head: (self: HttpBuilder) => HttpResult,
+    @desc --Sends it as a OPTIONS, whatever `method` said. Yields until the response arrives.
+    options: (self: HttpBuilder) => HttpResult,
+}
+
+@desc --HTTP requests from the player's machine, to any address
+declare http: {
+    @desc --[[
+        Yields until the response arrives. Given a function, calls it with the
+        placeholders and sends the request it builds:
+
+            http.request(types => ({
+                Url: url, Method: "POST",
+                Body: { name: "x", team: types.null, tags: [] },
+            }))
+
+        (`request`, `http_request`, `http.request`, `syn.request`, `fluxus.request`)
+    ]]
+    request?: ((options: HttpRequest) => HttpResponse)
+        & ((build: (types: HttpTypes) => HttpBuiltRequest) => HttpResponse),
+    @desc --[[
+        A request builder for `url`, whose GETs are cached as a browser caches
+        them: by the response's `Cache-Control`, `Expires`, `ETag`,
+        `Last-Modified` and `Vary`, and the request's own `Cache-Control`.
+        What is kept is in memory, shared by the project's scripts beside
+        `env.getmain()`, and on disk when the executor has a filesystem, sealed
+        with AES-GCM in files only this project on this machine can name or
+        read. A POST, PUT, PATCH or DELETE that succeeds forgets its URL.
+        There when `request` is.
+    ]]
+    @param url --With `http://` or `https://`. `path` and `query` add to it.
+    to?: (url: string) => HttpBuilder,
+    @desc --Forget everything the cache has kept, in memory and on disk.
+    clearcache: () => void,
+}
+
+@desc --One connection, as the executor gives it. `websocket.open` answers one that can reconnect.
+type WebSocketConnection = {
+    @desc --Sends one message
+    Send: (self: WebSocketConnection, message: string) => void,
+    @desc --Closes the connection
+    Close: (self: WebSocketConnection) => void,
+    @desc --Fires with each message that arrives
+    OnMessage: RBXScriptSignal<[string]>,
+    @desc --Fires when either side closes it
+    OnClose: RBXScriptSignal<[]>,
+}
+
+@desc --[[
+    Where a socket from `websocket.open` is:
+
+      - `"connecting"`: not open yet;
+      - `"open"`: open, and what is sent goes out at once;
+      - `"reconnecting"`: it was open, and is being opened again;
+      - `"closed"`: closed for good, by `close()` or by giving up.
+]]
+type WebSocketState = "connecting" | "open" | "reconnecting" | "closed"
+
+@desc --[[
+    How a socket is opened again when it closes, or when opening it fails. The
+    wait doubles with each failure in a row, from `delay` up to `maxDelay`.
+]]
+type WebSocketReconnect = {
+    @desc --Seconds before the first try again. 1 by default.
+    delay?: number,
+    @desc --The longest wait, in seconds. 30 by default.
+    maxDelay?: number,
+    @desc --[[
+        Failures to open in a row before it gives up and closes. Without it,
+        it never gives up.
+    ]]
+    attempts?: number,
+}
+
+@desc --How `websocket.open` opens a socket of text messages
+type WebSocketOptions = {
+    @desc --[[
+        Open it again when it closes without `close()`. `true` takes the
+        defaults of `WebSocketReconnect`.
+    ]]
+    reconnect?: boolean | WebSocketReconnect,
+}
+
+@desc --How `websocket.open` opens a socket of JSON messages
+type WebSocketJsonOptions = {
+    @desc --[[
+        Open it again when it closes without `close()`. `true` takes the defaults of
+        `WebSocketReconnect`.
+    ]]
+    reconnect?: boolean | WebSocketReconnect,
+    @desc --Messages are JSON: what is sent is encoded, and what arrives decoded.
+    json: true,
+}
+
+@desc --[[
+    A socket from `websocket.open`. Its handlers belong to it, not to the
+    connection under it, so they stay through every reconnect. Each `on...`
+    answers a function that removes the handler.
+]]
+type WebSocketClient = {
+    @desc --The URL it was opened with
+    readonly url: string,
+    @desc --Where it is now
+    readonly state: WebSocketState,
+    @desc --[[
+        Sent at once when open; kept and sent in order on the next open while
+        connecting or reconnecting. Errors once closed.
+    ]]
+    send: (self: WebSocketClient, message: string) => void,
+    @desc --Close it, and stop opening it again. What was kept to send is dropped.
+    close: (self: WebSocketClient) => void,
+    @desc --Each message that arrives
+    @param handler --Run in a thread of its own, so one that errors or yields holds up no other
+    @returns --A function that removes the handler
+    onMessage: (self: WebSocketClient, handler: (message: string) => void) => () => void,
+    @desc --[[
+        Each time it opens, the first time and every reconnect: the place to
+        subscribe again. Not called for an open that came before the handler.
+    ]]
+    @returns --A function that removes the handler
+    onOpen: (self: WebSocketClient, handler: () => void) => () => void,
+    @desc --[[
+        Each time it closes. `reconnecting` says whether it will be opened
+        again; after `false` it is closed for good.
+    ]]
+    @returns --A function that removes the handler
+    onClose: (self: WebSocketClient, handler: (reconnecting: boolean) => void) => () => void,
+    @desc --A failure to open it, or (with `json`) a message that is not JSON.
+    @returns --A function that removes the handler
+    onError: (self: WebSocketClient, handler: (message: string) => void) => () => void,
+}
+
+@desc --`WebSocketClient` with `json: true`.
+type WebSocketJsonClient = {
+    @desc --The URL it was opened with
+    readonly url: string,
+    @desc --Where it is now
+    readonly state: WebSocketState,
+    @desc --[[
+        The value sent as JSON. Given a function, it is called with the
+        placeholders `http.request(types => ...)` has, for a key whose value is
+        nil.
+    ]]
+    send: ((self: WebSocketJsonClient, value: string | number | boolean | { [string]: unknown } | unknown[]) => void)
+        & ((self: WebSocketJsonClient, build: (types: HttpTypes) => { [string]: unknown } | unknown[]) => void),
+    @desc --Close it, and stop opening it again. What was kept to send is dropped.
+    close: (self: WebSocketJsonClient) => void,
+    @desc --[[
+        A message decoded, `[]` an array and `{}` an object. One that is not
+        JSON goes to `onError` instead.
+    ]]
+    @returns --A function that removes the handler
+    onMessage: (self: WebSocketJsonClient, handler: (message: unknown) => void) => () => void,
+    @desc --[[
+        Each time it opens, the first time and every reconnect: the place to
+        subscribe again. Not called for an open that came before the handler.
+    ]]
+    @returns --A function that removes the handler
+    onOpen: (self: WebSocketJsonClient, handler: () => void) => () => void,
+    @desc --[[
+        Each time it closes. `reconnecting` says whether it will be opened again;
+        after `false` it is closed for good.
+    ]]
+    @returns --A function that removes the handler
+    onClose: (self: WebSocketJsonClient, handler: (reconnecting: boolean) => void) => () => void,
+    @desc --A failure to open it, or a message that is not JSON
+    @returns --A function that removes the handler
+    onError: (self: WebSocketJsonClient, handler: (message: string) => void) => () => void,
+}
+
+@desc --WebSockets from the player's machine, to any address
+declare websocket: {
+    @desc --Opens a socket, yielding until it is open. (`WebSocket.connect`)
+    connect?: (url: string) => WebSocketConnection,
+    @desc --[[
+        A socket to `url` that opens in the background and answers at once, so
+        its handlers are set before anything happens:
+
+            const ws = open("wss://example.com/feed", { reconnect: true, json: true })
+            ws:onOpen(() => ws:send({ type: "subscribe" }))
+            ws:onMessage(message => print(message))
+
+        There when `connect` is.
+    ]]
+    open?: ((url: string, options: WebSocketJsonOptions) => WebSocketJsonClient)
+        & ((url: string, options?: WebSocketOptions) => WebSocketClient),
+}
+
+@desc --Text encodings and compression, done by the executor
+declare encoding: {
+    @desc --[[
+        Bytes as base64. (`base64encode`, `crypt.base64encode`,
+        `crypt.base64_encode`, `crypt.base64.encode`, `base64.encode`)
+    ]]
+    base64encode?: (data: string) => string,
+    @desc --The bytes base64 stands for. (`base64decode`, and the other names `base64encode` has)
+    base64decode?: (data: string) => string,
+    @desc --Compresses with LZ4. Keep the length of `data`: decompressing needs it. (`lz4compress`)
+    lz4compress?: (data: string) => string,
+    @desc --Undoes `lz4compress`. (`lz4decompress`)
+    @param size --The length of the data before it was compressed
+    lz4decompress?: (data: string, size: number) => string,
+}
+
+@desc --The executor's own cryptography. Keys, IVs and random bytes are in base64.
+declare crypt: {
+    @desc --Encrypts with AES. (`crypt.encrypt`)
+    @param key --In base64, as `generatekey` makes one
+    @param iv --In base64. A random one when left out.
+    @param mode --AES's mode: `CBC`, ... Executors differ in which they have.
+    @returns --Both in base64. `decrypt` needs the `iv`.
+    encrypt?: (data: string, key: string, iv?: string, mode?: string) => { ciphertext: string, iv: string },
+    @desc --Undoes `encrypt`. (`crypt.decrypt`)
+    @param data --The ciphertext, in base64
+    @param key --The key it was encrypted with
+    @param iv --The IV `encrypt` answered
+    @param mode --The mode it was encrypted with
+    decrypt?: (data: string, key: string, iv: string, mode: string) => string,
+    @desc --A hash of `data`, in hex. (`crypt.hash`)
+    @param algorithm --`sha256`, `sha512`, `md5`, ... Executors differ in which they have.
+    hash?: (data: string, algorithm: string) => string,
+    @desc --Random bytes, in base64. (`crypt.generatebytes`)
+    @param size --How many bytes, before base64
+    generatebytes?: (size: number) => string,
+    @desc --A random key for `encrypt`, in base64: 32 bytes. (`crypt.generatekey`)
+    generatekey?: () => string,
+}
+
+@desc --What every drawing has
+type BaseDrawing = {
+    @desc --Whether it is drawn
+    Visible: boolean,
+    @desc --A higher one is drawn above a lower one
+    ZIndex: number,
+    @desc --[[
+        0 is solid and 1 cannot be seen, as sUNC has it. Some executors still do it
+        the old way round, where 1 is solid.
+    ]]
+    Transparency: number,
+    @desc --Its color
+    Color: Color3,
+    @desc --Takes it off the screen for good
+    Destroy: (self: BaseDrawing) => void,
+}
+
+@desc --A straight line. Positions are in pixels from the top left of the screen.
+type DrawingLine = BaseDrawing & {
+    @desc --Where it starts
+    From: Vector2,
+    @desc --Where it ends
+    To: Vector2,
+    @desc --In pixels
+    Thickness: number,
+}
+@desc --Text. Positions are in pixels from the top left of the screen.
+type DrawingText = BaseDrawing & {
+    @desc --What it says
+    Text: string,
+    @desc --How much room the text takes, in pixels. Read it; it cannot be set.
+    TextBounds: Vector2,
+    @desc --One of `drawing.fonts`
+    Font: number,
+    @desc --The text's height, in pixels
+    Size: number,
+    @desc --Its top left, or the middle of its top with `Center`
+    Position: Vector2,
+    @desc --Whether the text is centered on `Position`
+    Center: boolean,
+    @desc --Whether the letters have an outline
+    Outline: boolean,
+    @desc --The outline's color
+    OutlineColor: Color3,
+}
+@desc --An image. Positions are in pixels from the top left of the screen.
+type DrawingImage = BaseDrawing & {
+    @desc --The image file itself, as raw bytes: not an asset id
+    Data: string,
+    @desc --In pixels
+    Size: Vector2,
+    @desc --Its top left
+    Position: Vector2,
+    @desc --The radius of its corners, in pixels
+    Rounding: number,
+}
+@desc --A circle. Positions are in pixels from the top left of the screen.
+type DrawingCircle = BaseDrawing & {
+    @desc --How many sides it is drawn with: more is rounder
+    NumSides: number,
+    @desc --In pixels
+    Radius: number,
+    @desc --Its center
+    Position: Vector2,
+    @desc --The outline's, in pixels
+    Thickness: number,
+    @desc --Filled in, rather than an outline
+    Filled: boolean,
+}
+@desc --A rectangle. Positions are in pixels from the top left of the screen.
+type DrawingSquare = BaseDrawing & {
+    @desc --In pixels
+    Size: Vector2,
+    @desc --Its top left
+    Position: Vector2,
+    @desc --The outline's, in pixels
+    Thickness: number,
+    @desc --Filled in, rather than an outline
+    Filled: boolean,
+}
+@desc --[[
+    A shape of four corners, joined in order. Positions are in pixels from the top
+    left of the screen.
+]]
+type DrawingQuad = BaseDrawing & {
+    @desc --The first corner
+    PointA: Vector2,
+    @desc --The second corner
+    PointB: Vector2,
+    @desc --The third corner
+    PointC: Vector2,
+    @desc --The fourth corner
+    PointD: Vector2,
+    @desc --The outline's, in pixels
+    Thickness: number,
+    @desc --Filled in, rather than an outline
+    Filled: boolean,
+}
+@desc --A triangle. Positions are in pixels from the top left of the screen.
+type DrawingTriangle = BaseDrawing & {
+    @desc --The first corner
+    PointA: Vector2,
+    @desc --The second corner
+    PointB: Vector2,
+    @desc --The third corner
+    PointC: Vector2,
+    @desc --The outline's, in pixels
+    Thickness: number,
+    @desc --Filled in, rather than an outline
+    Filled: boolean,
+}
+
+@desc --Anything `drawing.new` makes
+type Drawing = DrawingLine | DrawingText | DrawingImage | DrawingCircle
+    | DrawingSquare | DrawingQuad | DrawingTriangle
+
+@desc --Shapes drawn above the game window, which the game's scripts cannot see
+declare drawing: {
+    @desc --Makes a drawing of the kind named. (`Drawing.new`)
+    new?: ((kind: "Line") => DrawingLine)
+        & ((kind: "Text") => DrawingText)
+        & ((kind: "Image") => DrawingImage)
+        & ((kind: "Circle") => DrawingCircle)
+        & ((kind: "Square") => DrawingSquare)
+        & ((kind: "Quad") => DrawingQuad)
+        & ((kind: "Triangle") => DrawingTriangle),
+    @desc --The fonts a text drawing's `Font` takes. (`Drawing.Fonts`)
+    fonts?: {
+        @desc --Roblox's own interface font
+        UI: number,
+        @desc --The system's font
+        System: number,
+        @desc --IBM Plex
+        Plex: number,
+        @desc --A font whose letters are all of one width
+        Monospace: number,
+    },
+    @desc --[[
+        Destroy every drawing at once; references to them stop working.
+        (`cleardrawcache`)
+    ]]
+    clear?: () => void,
+    @desc --A drawing's property, by name. (`getrenderproperty`)
+    getproperty?: (drawing: Drawing, property: string) => unknown,
+    @desc --Sets a drawing's property, by name. (`setrenderproperty`)
+    setproperty?: (drawing: Drawing, property: string, value: unknown) => void,
+    @desc --Is the value a drawing? (`isrenderobj`)
+    isdrawing?: (object: unknown) => boolean,
+}
+
+@desc --The executor's own console window, apart from Roblox's
+declare rconsole: {
+    @desc --Opens the console window. (`rconsolecreate`, `consolecreate`)
+    create?: () => void,
+    @desc --Closes the console window. (`rconsoledestroy`, `consoledestroy`)
+    destroy?: () => void,
+    @desc --Clears what the console shows. (`rconsoleclear`, `consoleclear`)
+    clear?: () => void,
+    @desc --Writes text to the console. (`rconsoleprint`, `consoleprint`)
+    print?: (text: string) => void,
+    @desc --Sets the window's title. (`rconsolesettitle`, `rconsolename`, `consolesettitle`)
+    settitle?: (title: string) => void,
+    @desc --Waits for a line to be typed, and answers it. (`rconsoleinput`, `consoleinput`)
+    input?: () => string,
+}
+
+@desc --[[
+    Real mouse and keyboard events. They do nothing while the Roblox window is not
+    the active one.
+]]
+declare input: {
+    @desc --Is the Roblox window the active one? (`isrbxactive`, `isgameactive`)
+    isactive?: () => boolean,
+    @desc --Clicks the left mouse button. (`mouse1click`)
+    mouse1click?: () => void,
+    @desc --Holds the left mouse button down, until `mouse1release`. (`mouse1press`)
+    mouse1press?: () => void,
+    @desc --Lets the left mouse button go. (`mouse1release`)
+    mouse1release?: () => void,
+    @desc --Clicks the right mouse button. (`mouse2click`)
+    mouse2click?: () => void,
+    @desc --Holds the right mouse button down, until `mouse2release`. (`mouse2press`)
+    mouse2press?: () => void,
+    @desc --Lets the right mouse button go. (`mouse2release`)
+    mouse2release?: () => void,
+    @desc --Moves the mouse to a place in the window. (`mousemoveabs`)
+    @param x --In pixels from the left
+    @param y --In pixels from the top
+    mousemoveabs?: (x: number, y: number) => void,
+    @desc --Moves the mouse from where it is. (`mousemoverel`)
+    @param x --In pixels, to the right
+    @param y --In pixels, down
+    mousemoverel?: (x: number, y: number) => void,
+    @desc --Turns the mouse wheel. (`mousescroll`)
+    mousescroll?: (pixels: number) => void,
+    @desc --Holds a key down, until `keyrelease`. (`keypress`)
+    @param key --A Windows virtual-key code (`0x57` is W), not an `Enum.KeyCode`
+    keypress?: (key: number) => void,
+    @desc --Lets a key go. (`keyrelease`)
+    @param key --A Windows virtual-key code (`0x57` is W), not an `Enum.KeyCode`
+    keyrelease?: (key: number) => void,
+    @desc --Presses a key and lets it go. (`keyclick`)
+    @param key --A Windows virtual-key code (`0x57` is W), not an `Enum.KeyCode`
+    keyclick?: (key: number) => void,
+}
+
+@desc --[[
+    What `debug.getinfo` knows about a function. Executors leave some of these
+    out.
+]]
+type DebugInfo = {
+    @desc --The name of the code it was compiled from
+    source: string,
+    @desc --`source`, shortened for a message
+    short_src: string,
+    @desc --The function itself
+    func: AnyFunction,
+    @desc --`"Lua"` for a Luau function and `"C"` for one of the engine's
+    what: "Lua" | "C",
+    @desc --The line it is running, when asked for by stack level
+    currentline: number,
+    @desc --The name it was declared with; empty for one with none
+    name: string,
+    @desc --How many upvalues it has
+    nups: number,
+    @desc --How many parameters it has, `...` not counted
+    numparams: number,
+    @desc --1 when it takes `...`, and 0 when not
+    is_vararg: number,
+}
+
+@desc --[[
+    Lua's `debug`, with what an executor adds: reading and changing what is inside a
+    function's own bytecode
+]]
+declare debug: {
+    @desc --What is known of a function
+    @param func --A function, or a stack level counted from the caller
+    getinfo: (func: AnyFunction | number) => DebugInfo,
+    @desc --One constant of a function's bytecode: a string, a number or a name it uses
+    @param func --A function, or a stack level counted from the caller
+    @param index --From 1, in the order of `getconstants`
+    getconstant: (func: AnyFunction | number, index: number) => unknown,
+    @desc --Every constant of a function's bytecode
+    @param func --A function, or a stack level counted from the caller
+    getconstants: (func: AnyFunction | number) => unknown[],
+    @desc --Replaces one constant of a function's bytecode
+    @param func --A function, or a stack level counted from the caller
+    @param index --From 1, in the order of `getconstants`
+    @param value --Of the same type as the constant it replaces
+    setconstant: (func: AnyFunction | number, index: number, value: unknown) => void,
+    @desc --One upvalue: a local of the code around the function, which it uses
+    @param func --A function, or a stack level counted from the caller
+    @param index --From 1, in the order of `getupvalues`
+    getupvalue: (func: AnyFunction | number, index: number) => unknown,
+    @desc --Every upvalue: the locals of the code around the function, which it uses
+    @param func --A function, or a stack level counted from the caller
+    getupvalues: (func: AnyFunction | number) => unknown[],
+    @desc --Replaces one upvalue, for every function that shares it
+    @param func --A function, or a stack level counted from the caller
+    @param index --From 1, in the order of `getupvalues`
+    setupvalue: (func: AnyFunction | number, index: number, value: unknown) => void,
+    @desc --One of the functions written inside a function
+    @param func --A function, or a stack level counted from the caller
+    @param index --From 1, in the order of `getprotos`
+    @param active --[[
+        Answer the live functions made from it, as an array. Without it, what comes
+        back is a copy that cannot be called.
+    ]]
+    getproto: (func: AnyFunction | number, index: number, active?: boolean) => AnyFunction | AnyFunction[],
+    @desc --The functions written inside a function, as copies that cannot be called
+    @param func --A function, or a stack level counted from the caller
+    getprotos: (func: AnyFunction | number) => AnyFunction[],
+    @desc --What a running function holds in its stack: its locals and temporaries
+    @param level --A stack level counted from the caller
+    @param index --Which value, from 1. All of them, as an array, when left out.
+    getstack: (level: number, index?: number) => unknown,
+    @desc --Replaces one value in a running function's stack
+    @param level --A stack level counted from the caller
+    @param index --Which value, from 1
+    @param value --Of the same type as the one it replaces
+    setstack: (level: number, index: number, value: unknown) => void,
+}
+
+@desc --The executor itself, and the machine it runs on
+declare executor: {
+    @desc --The executor's name and version. (`identifyexecutor`, `getexecutorname`)
+    identify?: () => { name: string, version: string },
+    @desc --An id for the machine the executor runs on. (`gethwid`)
+    hwid?: () => string,
+    @desc --[[
+        A hash, in hex, of what tells this machine and executor from another,
+        made as FingerprintJS makes a browser's: every one of `components()`
+        there is, put together. The same on every run; another `salt` gives
+        another hash of the same. The library's own: always there.
+    ]]
+    fingerprint: (salt?: string) => string,
+    @desc --[[
+        What the fingerprint is made of, by name, each one this executor could
+        read: `hwid`, `clientid`, `executor`, `capabilities`, `genv`, `math`,
+        `quirks`, `locale`, `timezone`, `platform`. Only what answers the same
+        on every run: nothing timed, nothing a player changes, no version.
+    ]]
+    components: () => { [string]: string },
+    @desc --Sets the most frames a second the client draws. (`setfpscap`)
+    @param fps --0 for no limit
+    setfpscap?: (fps: number) => void,
+    @desc --The most frames a second the client draws. (`getfpscap`)
+    getfpscap?: () => number,
+    @desc --Shows a Windows message box, yielding until it is answered. (`messagebox`)
+    @param caption --The box's title
+    @param flags --[[
+        Which buttons and icon, as Windows' `MessageBox` takes them: 0 is OK alone,
+        4 is Yes and No
+    ]]
+    @returns --The button that was pressed, as Windows numbers them: 1 is OK, 6 is Yes, 7 is No
+    messagebox?: (text: string, caption: string, flags: number) => number,
+}
+
+@desc --The player's clipboard
+declare clipboard: {
+    @desc --Copies text to the clipboard. (`setclipboard`, `toclipboard`)
+    set?: (text: string) => void,
+    @desc --Roblox Studio's clipboard, of instances. (`setrbxclipboard`)
+    @param data --A model file's contents, as raw bytes
+    setrbx?: (data: string) => boolean,
+}
+
+@desc --Carrying on after the player is moved to another place
+declare teleport: {
+    @desc --[[
+        Source to run after the next teleport, in the new place.
+        (`queue_on_teleport`, `queueonteleport`, `queueteleport`)
+    ]]
+    @param code --Luau source, not a function: nothing of this script is there to use
+    queue?: (code: string) => void,
+}
+
+@desc --[[
+    Parallel Luau: the actors of the game, and code run inside one — each actor
+    is a Luau state of its own, which a script outside cannot reach.
+]]
+declare actor: {
+    @desc --Every Actor of the game. (`getactors`)
+    all?: () => Actor[],
+    @desc --Runs source inside an Actor's own Luau state. (`run_on_actor`)
+    @param code --Luau source, not a function: nothing of this script is there to use
+    @param args --What the code gets as `...`
+    run?: (actor: Actor, code: string, ...args: unknown[]) => void,
+    @desc --Is the current thread running in parallel, desynchronized? (`isparallel`)
+    isparallel?: () => boolean,
+}

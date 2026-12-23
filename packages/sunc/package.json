@@ -1,0 +1,45 @@
+{
+  "name": "@tilua-types/sunc",
+  "version": "13.1.1",
+  "description": "The script-executor environment as tilua types: sUNC and UNC names (getgenv, writefile, hookfunction, Drawing, ...)",
+  "license": "ISC",
+  "files": [
+    "index.d.tilua",
+    "lowering.mjs",
+    "runtime",
+    "README.md"
+  ],
+  "tilua": {
+    "types": "index.d.tilua",
+    "lowering": "lowering.mjs",
+    "options": {
+      "suncSecret": {
+        "type": "string",
+        "default": "",
+        "description": "The secret that names and seals what the project keeps in the executor (env.getmain(), the HTTP cache). Empty: one made for the project and kept in .tilua/sunc.secret."
+      }
+    }
+  },
+  "dependencies": {
+    "@tilua-types/roblox": "^14.1.1"
+  },
+  "peerDependencies": {
+    "@tilua-types/crypto": "^3.0.0"
+  },
+  "keywords": [
+    "tilua",
+    "luau",
+    "roblox",
+    "sunc",
+    "unc",
+    "types"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Uav3537/tilua-types.git",
+    "directory": "packages/sunc"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

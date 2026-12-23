@@ -1,0 +1,40 @@
+{
+  "name": "@tilua-types/luau",
+  "version": "10.1.0",
+  "description": "Luau as a tilua type library: what Luau adds to Lua 5.1 (buffer, bit32, string.split, ...), and Luau's syntax in the compiled output",
+  "license": "ISC",
+  "files": [
+    "index.d.tilua",
+    "lowering.mjs",
+    "exports.mjs",
+    "runtime",
+    "README.md"
+  ],
+  "tilua": {
+    "types": "index.d.tilua",
+    "lowering": "lowering.mjs",
+    "options": {
+      "typedExports": {
+        "type": "boolean",
+        "default": true,
+        "description": "Cast what the bundle's entry exports to its Luau type, so a script that requires the bundle knows what it got."
+      }
+    }
+  },
+  "peerDependencies": {
+    "@tilua/parser": "^15.0.0"
+  },
+  "keywords": [
+    "tilua",
+    "luau",
+    "types"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Uav3537/tilua-types.git",
+    "directory": "packages/luau"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

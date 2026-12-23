@@ -1,0 +1,357 @@
+@desc --Prints its arguments as a warning. Not Lua's, but every Luau host provides it.
+declare function warn(...args: unknown[]): void
+@desc --The length of a table or string, without asking `__len`
+declare function rawlen(t: unknown): number
+
+@desc --What the running program can say of itself: its functions, its call stack and its memory
+declare debug: {
+    @desc --[[
+        What is known of a function or a stack level, one value for each letter
+        asked for:
+          - `s`: the source's name
+          - `l`: the line
+          - `n`: the function's name
+          - `a`: how many parameters, and whether it is variadic
+          - `f`: the function itself
+    ]]
+    @param args --[[
+        A function or a stack level (1 is the caller of `info`), then the letters. A
+        thread may go first, before a level.
+    ]]
+    info: (...args: unknown[]) => unknown,
+    @desc --Starts a section of the MicroProfiler. Close it with `profileend`.
+    @param label --What the section is shown as
+    profilebegin: (label: string) => void,
+    @desc --Ends the section `profilebegin` started last
+    profileend: () => void,
+    @desc --The memory category this thread's allocations are counted under
+    getmemorycategory: () => string,
+    @desc --Counts this thread's allocations under a category of your own
+    @param tag --The category's name
+    setmemorycategory: (tag: string) => void,
+    @desc --Puts this thread back in the category it began with
+    resetmemorycategory: () => void,
+    @desc --Shows how much native code each `@native` function and script takes
+    dumpcodesize: () => void,
+}
+
+@desc --Functions on strings. Positions are bytes, from 1.
+declare string: {
+    @desc --The parts of `s` between separators: `"a,b"` is `["a", "b"]`
+    @param separator --[[
+        Taken as it is, not as a pattern. `,` by default; an empty one splits every
+        byte.
+    ]]
+    split: (s: string, separator?: string) => string[],
+    @desc --Values as binary data, laid out as `format` says
+    @param format --[[
+        Lua 5.3's: `<` little endian, `B` a byte, `i4` a 4-byte integer, `d` a
+        double, `s2` a string after its 2-byte length, ...
+    ]]
+    pack: (format: string, ...args: unknown[]) => string,
+    @desc --How many bytes `pack` makes with `format`
+    @param format --One of fixed size: `s` and `z` have none, and are an error
+    packsize: (format: string) => number,
+    @desc --Reads back what `pack` made
+    @param format --The format it was packed with
+    @param pos --The byte to start at. 1 by default.
+    @returns --The values, then the position after the last one read
+    unpack: (format: string, data: string, pos?: number) => [...unknown[]],
+}
+
+-- Luau's own string metatable has `split`, so it needs no lowering.
+declare metatable string: {
+    @desc --What a string answers to with `:`
+    __index: {
+        @desc --The parts of the string between separators: `"a,b":split(",")`
+        @param separator --[[
+            Taken as it is, not as a pattern. `,` by default; an empty one splits
+            every byte.
+        ]]
+        split: (self: string, separator?: string) => string[],
+    },
+}
+
+@desc --Mathematical functions and constants
+declare math: {
+    @desc --`x` held between `min` and `max`. An error when `min` is more than `max`.
+    clamp: (x: number, min: number, max: number) => number,
+    @desc --The nearest whole number; a half goes away from zero
+    round: (x: number) => number,
+    @desc ---1, 0 or 1
+    sign: (x: number) => number,
+    @desc --[[
+        Perlin noise: the same number for the same point, changing smoothly between
+        points. Coordinates left out are 0.
+    ]]
+    @returns --About -1 to 1. Always 0 where every coordinate is whole, so scale them by a fraction.
+    noise: (x: number, y?: number, z?: number) => number,
+    @desc --The number a fraction `t` of the way from `a` to `b`
+    @param t --0 is `a` and 1 is `b`. Not clamped: past them it goes on.
+    lerp: (a: number, b: number, t: number) => number,
+    @desc --`x` moved from the range `inmin` to `inmax` onto `outmin` to `outmax`. Not clamped.
+    map: (x: number, inmin: number, inmax: number, outmin: number, outmax: number) => number,
+    @desc --Whether `n` is NaN, which equals nothing, itself included
+    isnan: (n: number) => boolean,
+    @desc --Whether `n` is infinity or minus infinity
+    isinf: (n: number) => boolean,
+    @desc --Whether `n` is neither infinite nor NaN
+    isfinite: (n: number) => boolean,
+    @desc --Not a number. It equals nothing, itself included: use `isnan`.
+    nan: number,
+    @desc --The base of natural logarithms, 2.71828...
+    e: number,
+    @desc --The golden ratio, 1.61803...
+    phi: number,
+    @desc --The square root of 2, 1.41421...
+    sqrt2: number,
+    @desc --2π, 6.28318...: a full turn in radians
+    tau: number,
+}
+
+@desc --Functions on arrays and tables
+declare table: {
+    @desc --The index of the first element equal to `value`, or nil
+    @param init --The index to start at. 1 by default.
+    find: <T>(t: readonly T[], value: T, init?: number) => number | nil,
+    @desc --Removes every key, keeping the memory for what is put in next
+    clear: (t: unknown) => void,
+    @desc --[[
+        A shallow copy: tables inside it are shared. It has the same metatable, and
+        is not frozen.
+    ]]
+    clone: <T>(t: T) => T,
+    @desc --[[
+        Makes the table read-only for good, and answers that same table. Tables
+        inside it are not frozen.
+    ]]
+    freeze: <T>(t: T) => T,
+    @desc --Whether the table is read-only
+    isfrozen: (t: unknown) => boolean,
+    @desc --[[
+        An array with room made for `count` elements. With no `value` it is empty,
+        and `T` is whatever the annotation on the left says.
+    ]]
+    @param value --What every element starts as. A table is shared by all of them, not copied.
+    create: <T>(count: number, value?: T) => T[],
+    @desc --Its arguments as an array, with how many there were in `n`, nils counted
+    pack: (...args: unknown[]) => {
+        @desc --How many arguments there were, nils counted
+        n: number,
+        [number]: unknown,
+    },
+    @desc --The elements as separate values
+    @param i --The first index. 1 by default.
+    @param j --The last index. The array's length by default.
+    unpack: <T>(list: readonly T[], i?: number, j?: number) => [...T[]],
+    @desc --Copies the elements `a` to `b` of `src` into `dst`, starting at `t`
+    @param a --The first index to copy
+    @param b --The last index to copy
+    @param t --The index the first one goes to
+    @param dst --`src` itself by default
+    @returns --`dst`
+    move: <T>(src: readonly T[], a: number, b: number, t: number, dst?: T[]) => T[],
+}
+
+@desc --Functions on coroutines
+declare coroutine: {
+    @desc --Whether the running coroutine may yield
+    isyieldable: () => boolean,
+    @desc --Closes a coroutine that is suspended or finished, so it never runs again
+    @returns --`success` is false when it had stopped with an error, and `error` is that error
+    close: (co: thread) => { success: true, error: nil } | { success: false, error: unknown },
+}
+
+@desc --UTF-8 text in strings. Positions are bytes, from 1, not characters.
+declare utf8: {
+    @desc --The string of these code points
+    char: (...args: number[]) => string,
+    @desc --[[
+        The code points of the characters that start from byte `i` to byte `j`. An
+        error on invalid UTF-8.
+    ]]
+    @param i --1 by default
+    @param j --`i` by default: one character
+    codepoint: (s: string, i?: number, j?: number) => [...number[]],
+    @desc --How many characters start from byte `i` to byte `j`
+    @param i --1 by default
+    @param j --The string's end by default
+    @returns --Nil when it is not valid UTF-8
+    len: (s: string, i?: number, j?: number) => number | nil,
+    @desc --The byte position where the `n`-th character starts, counting from byte `i`
+    @param n --Negative counts back; 0 is the start of the character byte `i` is in
+    @param i --The start by default, or past the end when `n` is negative
+    @returns --Nil when there is no such character
+    offset: (s: string, n: number, i?: number) => number | nil,
+    @desc --The text in NFD, an accent apart from its letter. Normalize before comparing.
+    nfdnormalize: (s: string) => string,
+    @desc --[[
+        The text in NFC, an accent joined to its letter where it can be. Normalize
+        before comparing.
+    ]]
+    nfcnormalize: (s: string) => string,
+    @desc --[[
+        Each character's byte position and code point: `for (const [position, code]
+        of utf8.codes(s))`
+    ]]
+    codes: (s: string) => Iteration<string, [number, number]>,
+    @desc --[[
+        `for (const [first, last] of utf8.graphemes(s))`: where each grapheme
+        cluster starts and ends, as byte positions.
+    ]]
+    graphemes: (s: string, i?: number, j?: number) => () => [number, number] | nil,
+    @desc --A pattern that matches one character, in a string that is valid UTF-8
+    charpattern: string,
+}
+
+@desc --Bitwise operations on numbers taken as unsigned 32-bit integers
+declare bit32: {
+    @desc --The bitwise AND of its arguments
+    band: (...args: number[]) => number,
+    @desc --The bitwise OR of its arguments
+    bor: (...args: number[]) => number,
+    @desc --The bitwise XOR of its arguments
+    bxor: (...args: number[]) => number,
+    @desc --Every bit flipped
+    bnot: (x: number) => number,
+    @desc --True when the bitwise AND of its arguments is not zero.
+    btest: (...args: number[]) => boolean,
+    @desc --The bits moved left, zeros coming in
+    @param disp --How many bits. Negative moves right.
+    lshift: (x: number, disp: number) => number,
+    @desc --The bits moved right, zeros coming in
+    @param disp --How many bits. Negative moves left.
+    rshift: (x: number, disp: number) => number,
+    @desc --The bits moved right, copies of the top bit coming in: a signed number keeps its sign
+    @param disp --How many bits. Negative moves left.
+    arshift: (x: number, disp: number) => number,
+    @desc --The number some of the bits make
+    @param field --The lowest bit of them, 0 to 31
+    @param width --How many bits. 1 by default.
+    extract: (n: number, field: number, width?: number) => number,
+    @desc --`n` with some of its bits replaced by the low bits of `v`
+    @param field --The lowest bit to replace, 0 to 31
+    @param width --How many bits. 1 by default.
+    replace: (n: number, v: number, field: number, width?: number) => number,
+    @desc --How many zero bits it starts with, from the top: 32 for 0
+    countlz: (n: number) => number,
+    @desc --How many zero bits it ends with, from the bottom: 32 for 0
+    countrz: (n: number) => number,
+    @desc --The bits moved left, those pushed out coming back in on the right
+    lrotate: (x: number, disp: number) => number,
+    @desc --The bits moved right, those pushed out coming back in on the left
+    rrotate: (x: number, disp: number) => number,
+    @desc --The four bytes in the opposite order
+    byteswap: (n: number) => number,
+}
+
+@desc --[[
+    Fixed-size blocks of bytes. Offsets are from 0, numbers are little endian, and
+    reading or writing past the end is an error.
+]]
+declare buffer: {
+    @desc --A buffer of zeros
+    @param size --In bytes
+    create: (size: number) => buffer,
+    @desc --A buffer of the string's bytes
+    fromstring: (s: string) => buffer,
+    @desc --The whole buffer as a string
+    tostring: (b: buffer) => string,
+    @desc --Its size in bytes
+    len: (b: buffer) => number,
+    @desc --Reads a signed 8-bit integer, 1 byte
+    readi8: (b: buffer, offset: number) => number,
+    @desc --Reads an unsigned 8-bit integer, 1 byte
+    readu8: (b: buffer, offset: number) => number,
+    @desc --Reads a signed 16-bit integer, 2 bytes
+    readi16: (b: buffer, offset: number) => number,
+    @desc --Reads an unsigned 16-bit integer, 2 bytes
+    readu16: (b: buffer, offset: number) => number,
+    @desc --Reads a signed 32-bit integer, 4 bytes
+    readi32: (b: buffer, offset: number) => number,
+    @desc --Reads an unsigned 32-bit integer, 4 bytes
+    readu32: (b: buffer, offset: number) => number,
+    @desc --Reads a single-precision float, 4 bytes
+    readf32: (b: buffer, offset: number) => number,
+    @desc --Reads a double-precision float, 8 bytes: what every number is
+    readf64: (b: buffer, offset: number) => number,
+    @desc --An unsigned number of any number of bits
+    @param bitOffset --In bits, not bytes
+    @param bitCount --0 to 32
+    readbits: (b: buffer, bitOffset: number, bitCount: number) => number,
+    @desc --`count` bytes as a string
+    readstring: (b: buffer, offset: number, count: number) => string,
+    @desc --Writes a signed 8-bit integer, 1 byte. Higher bits are dropped.
+    writei8: (b: buffer, offset: number, value: number) => void,
+    @desc --Writes an unsigned 8-bit integer, 1 byte. Higher bits are dropped.
+    writeu8: (b: buffer, offset: number, value: number) => void,
+    @desc --Writes a signed 16-bit integer, 2 bytes. Higher bits are dropped.
+    writei16: (b: buffer, offset: number, value: number) => void,
+    @desc --Writes an unsigned 16-bit integer, 2 bytes. Higher bits are dropped.
+    writeu16: (b: buffer, offset: number, value: number) => void,
+    @desc --Writes a signed 32-bit integer, 4 bytes. Higher bits are dropped.
+    writei32: (b: buffer, offset: number, value: number) => void,
+    @desc --Writes an unsigned 32-bit integer, 4 bytes. Higher bits are dropped.
+    writeu32: (b: buffer, offset: number, value: number) => void,
+    @desc --Writes a single-precision float, 4 bytes. Precision past that is lost.
+    writef32: (b: buffer, offset: number, value: number) => void,
+    @desc --Writes a double-precision float, 8 bytes: what every number is
+    writef64: (b: buffer, offset: number, value: number) => void,
+    @desc --Writes the low bits of `value`
+    @param bitOffset --In bits, not bytes
+    @param bitCount --0 to 32
+    writebits: (b: buffer, bitOffset: number, bitCount: number, value: number) => void,
+    @desc --Writes a string's bytes, with no length beside them
+    @param count --How many of them. All by default.
+    writestring: (b: buffer, offset: number, value: string, count?: number) => void,
+    @desc --Copies bytes from one buffer to another, or within one
+    @param srcOffset --0 by default
+    @param count --How many bytes. All from `srcOffset` on by default.
+    copy: (dst: buffer, dstOffset: number, src: buffer, srcOffset?: number, count?: number) => void,
+    @desc --Sets every byte of a range to one value
+    @param value --The byte, 0 to 255
+    @param count --How many bytes. All from `offset` on by default.
+    fill: (b: buffer, offset: number, value: number, count?: number) => void,
+}
+
+@desc --[[
+    Luau's own vector library. In Roblox a vector *is* a `Vector3` — the same
+    value, and what every engine API that takes one expects — so that is what
+    these are typed as, rather than an opaque type nothing else would accept.
+]]
+declare vector: {
+    @desc --A vector of three components
+    create: (x: number, y: number, z: number) => Vector3,
+    @desc --Its length
+    magnitude: (vec: Vector3) => number,
+    @desc --The vector of length 1 in the same direction
+    normalize: (vec: Vector3) => Vector3,
+    @desc --The cross product: a vector at right angles to both
+    cross: (vec1: Vector3, vec2: Vector3) => Vector3,
+    @desc --The dot product
+    dot: (vec1: Vector3, vec2: Vector3) => number,
+    @desc --The angle between two vectors, in radians
+    @param axis --Seen from this direction, the angle has a sign. Without it, it is never negative.
+    angle: (vec1: Vector3, vec2: Vector3, axis?: Vector3) => number,
+    @desc --Each component rounded down
+    floor: (vec: Vector3) => Vector3,
+    @desc --Each component rounded up
+    ceil: (vec: Vector3) => Vector3,
+    @desc --Each component without its sign
+    abs: (vec: Vector3) => Vector3,
+    @desc --Each component as -1, 0 or 1
+    sign: (vec: Vector3) => Vector3,
+    @desc --Each component held between those of `min` and `max`
+    clamp: (vec: Vector3, min: Vector3, max: Vector3) => Vector3,
+    @desc --The vector a fraction `alpha` of the way from `vec1` to `vec2`
+    @param alpha --0 is `vec1` and 1 is `vec2`
+    lerp: (vec1: Vector3, vec2: Vector3, alpha: number) => Vector3,
+    @desc --The largest of each component
+    max: (...args: Vector3[]) => Vector3,
+    @desc --The smallest of each component
+    min: (...args: Vector3[]) => Vector3,
+    @desc --`(0, 0, 0)`
+    zero: Vector3,
+    @desc --`(1, 1, 1)`
+    one: Vector3,
+}

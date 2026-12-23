@@ -1,28 +1,50 @@
 {
-  "name": "@luaut/roblox",
-  "version": "4.0.0",
-  "description": "Luau and the whole Roblox API as luaut types: every class, enum, data type, service and global",
+  "name": "@tilua-types/roblox",
+  "version": "14.1.1",
+  "description": "Luau and the whole Roblox API as tilua types: every class, enum, data type, service and global",
   "license": "ISC",
   "files": [
-    "index.d.luaut",
+    "index.d.tilua",
+    "lowering.mjs",
+    "declarations.mjs",
+    "results.mjs",
+    "rojo.mjs",
+    "runtime",
     "README.md",
     "THIRD_PARTY_NOTICES.md"
   ],
-  "luaut": {
-    "types": "index.d.luaut"
+  "tilua": {
+    "types": "index.d.tilua",
+    "lowering": "lowering.mjs",
+    "declarations": "declarations.mjs",
+    "options": {
+      "sourceMap": {
+        "type": "string",
+        "nullable": true,
+        "description": "The instance tree, typed: a Rojo sourcemap or a Rojo project (*.project.json), from the config's folder. Unset, the default.project.json beside the config; null, none."
+      },
+      "rojo": {
+        "type": "string",
+        "default": "default.project.json",
+        "description": "With \"output\": \"files\", the Rojo project that says where each file goes in the game, from the config's folder."
+      }
+    }
   },
   "dependencies": {
-    "@luaut/lua": "^3.0.0"
+    "@tilua-types/luau": "^10.1.0"
+  },
+  "peerDependencies": {
+    "@tilua/parser": "^15.0.0"
   },
   "keywords": [
-    "luaut",
+    "tilua",
     "luau",
     "roblox",
     "types"
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Uav3537/luaut-types.git",
+    "url": "git+https://github.com/Uav3537/tilua-types.git",
     "directory": "packages/roblox"
   },
   "publishConfig": {

@@ -1,0 +1,39 @@
+{
+  "name": "@tilua-types/crypto",
+  "version": "3.1.0",
+  "description": "crypto, as a tilua type library: SHA-256, SHA-512, HMAC-SHA256, Ed25519 verification, AES-GCM, random bytes and hashes, hex and base64, for Lua 5.1 to 5.4, LuaJIT and Luau",
+  "license": "ISC",
+  "files": [
+    "index.d.tilua",
+    "lowering.mjs",
+    "runtime",
+    "README.md"
+  ],
+  "tilua": {
+    "types": "index.d.tilua",
+    "lowering": "lowering.mjs"
+  },
+  "peerDependencies": {
+    "@tilua/parser": "^15.0.0"
+  },
+  "keywords": [
+    "tilua",
+    "luau",
+    "roblox",
+    "crypto",
+    "sha256",
+    "sha512",
+    "ed25519",
+    "hmac",
+    "aes-gcm",
+    "types"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Uav3537/tilua-types.git",
+    "directory": "packages/crypto"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
